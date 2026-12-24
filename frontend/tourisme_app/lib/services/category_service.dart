@@ -1,6 +1,6 @@
 import 'dart:convert';
-import 'package:http/http.dart' as http;
 import '../config/api_config.dart';
+import 'api_client.dart';
 
 import '../models/category.dart';
 
@@ -8,7 +8,7 @@ class CategoryService {
   static const String baseUrl = ApiConfig.baseUrl;
 
   static Future<List<Category>> getCategories() async {
-    final response = await http.get(
+    final response = await api.get(
       Uri.parse('$baseUrl/categories'),
     );
 

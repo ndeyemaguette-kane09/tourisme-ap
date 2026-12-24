@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../config/api_config.dart';
+import 'api_client.dart';
 import 'session.dart';
 
 class DiscoverService {
@@ -28,7 +29,7 @@ class DiscoverService {
       if (maxPrice != null) "maxPrice": maxPrice.toString(),
     };
 
-    final response = await http.get(
+    final response = await api.get(
       Uri.parse("$baseUrl/search").replace(queryParameters: params),
     );
 
@@ -43,7 +44,7 @@ class DiscoverService {
       return (await search()).take(limit).toList();
     }
 
-    final response = await http.get(
+    final response = await api.get(
       Uri.parse("$baseUrl/recommendations/user/${Session.userId}?limit=$limit"),
       headers: Session.headers,
     );
@@ -62,7 +63,7 @@ class DiscoverService {
       "place": "places",
     };
 
-    final response = await http.get(Uri.parse("$baseUrl/${paths[type]}/$id"));
+    final response = await api.get(Uri.parse("$baseUrl/${paths[type]}/$id"));
 
     if (response.statusCode == 200) {
       return Map<String, dynamic>.from(jsonDecode(utf8.decode(response.bodyBytes)));
@@ -81,7 +82,7 @@ class DiscoverService {
       if (start != null) "start": start,
     });
 
-    final response = await http.get(uri, headers: Session.headers);
+    final response = await api.get(uri, headers: Session.headers);
 
     if (response.statusCode == 200) {
       return Map<String, dynamic>.from(jsonDecode(utf8.decode(response.bodyBytes)));
@@ -92,10 +93,10 @@ class DiscoverService {
   static Future<void> likeHotel(int hotelId, bool liked) async {
     if (!Session.isLoggedIn) return;
     try {
-      await http.post(
+      await api.post(
         Uri.parse("$baseUrl/recommendations/like"),
         headers: Session.headers,
-        body: jsonEncode({"userId": Session.userId, "hotelId": hotelId, "liked": liked}),
+        body: jsonEncode({"hotelId": hotelId, "liked": liked}),
       );
     } catch (_) {}
   }

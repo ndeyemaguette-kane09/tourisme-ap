@@ -9,7 +9,8 @@ import GoogleMaps
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     GeneratedPluginRegistrant.register(with: self)
-    GMSServices.provideAPIKey("AIzaSyC4Tg6C-a339tEpn3znWPns-2r-xp8Eemk")
+    let mapsKey = Bundle.main.object(forInfoDictionaryKey: "MapsApiKey") as? String ?? ""
+    GMSServices.provideAPIKey(mapsKey.isEmpty ? "cle-absente" : mapsKey)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 }

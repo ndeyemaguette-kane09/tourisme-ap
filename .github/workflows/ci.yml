@@ -34,7 +34,7 @@ jobs:
     env:
       JWT_SECRET: cle-utilisee-uniquement-par-la-ci-0123456789
       SPRING_DATASOURCE_URL: jdbc:mysql://localhost:3306/ci?createDatabaseIfNotExist=true
-      EUREKA_CLIENT_ENABLED: "false"
+      EUREKA_CLIENT_ENABLED: ${{ matrix.service == 'discovery-server' }}
     defaults:
       run:
         working-directory: backend/${{ matrix.service }}

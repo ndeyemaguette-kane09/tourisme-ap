@@ -11,6 +11,7 @@ import 'hotel_details_screen.dart';
 import 'restaurant_details_screen.dart';
 import '../services/discover_service.dart';
 import '../widgets/item_navigation.dart';
+import '../widgets/kit.dart';
 import '../widgets/net_image.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
@@ -57,9 +58,9 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
   late Animation<Offset> _sheetAnim;
 
   static const _typeColors = {
-    'beach': Color(0xFF1F5C78),
-    'hotel': Color(0xFFA86A24),
-    'restaurant': Color(0xFF5E7D5A),
+    'beach': AppColors.ocean,
+    'hotel': Color(0xFFC79A4B),
+    'restaurant': AppColors.sage,
     'place': AppColors.laterite,
   };
 
@@ -172,7 +173,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
           icon: await _markerIcon(_typeColors['place']!),
           infoWindow: InfoWindow(
             title: place["name"],
-            snippet: "${place["city"]} · voir la fiche",
+            snippet: "${place["city"]}, voir la fiche",
             onTap: () => openItem(context, place),
           ),
         ));
@@ -238,8 +239,8 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                   onMapCreated: (controller) => _mapController = controller,
                   markers: _markers,
                   onTap: (_) => _closeSheet(),
-                  padding: EdgeInsets.only(top: top + 110),
-                  myLocationEnabled: true,
+                  padding: EdgeInsets.only(top: top + 128, bottom: 96),
+                  myLocationEnabled: false,
                   myLocationButtonEnabled: false,
                   zoomControlsEnabled: false,
                   compassEnabled: false,
@@ -259,16 +260,15 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: Row(
                       children: [
-                        Expanded(child: Text("Carte", style: AppTheme.display(size: 30))),
+                        Expanded(child: Text("Carte", style: AppTheme.display(size: 42))),
                         IconButton(
-                          tooltip: "Recentrer",
-                          style: IconButton.styleFrom(backgroundColor: AppColors.chip),
-                          onPressed: () => _mapController?.animateCamera(
+                          tooltip: "Voir tout le Sénégal",
+                                                    onPressed: () => _mapController?.animateCamera(
                             CameraUpdate.newCameraPosition(
                               const CameraPosition(target: _senegalCenter, zoom: 7.0),
                             ),
                           ),
-                          icon: const Icon(Icons.my_location_rounded, color: AppColors.ink, size: 20),
+                          icon: const Icon(Icons.zoom_out_map_rounded, color: AppColors.ink, size: 20),
                         ),
                       ],
                     ),
@@ -312,20 +312,20 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
           duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
           decoration: BoxDecoration(
-            color: active ? AppColors.ink : AppColors.field,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: active ? AppColors.ink : AppColors.line),
+            color: active ? AppColors.chip : AppColors.field,
+            borderRadius: AppTheme.corners,
+            border: Border.all(color: active ? AppColors.chip : AppColors.line),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+              Container(width: 10, height: 10, decoration: BoxDecoration(color: active ? color : AppColors.line, shape: BoxShape.circle)),
               const SizedBox(width: 8),
               Text(
                 label,
                 style: TextStyle(
-                  color: active ? Colors.white : AppColors.ink,
-                  fontSize: 13,
+                  color: active ? AppColors.ink : AppColors.muted,
+                  fontSize: 15,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -342,9 +342,8 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 110),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.background,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.line),
+        color: AppColors.field,
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         children: [
@@ -355,7 +354,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
               url: _getImageUrl(),
               seed: _getName(),
               icon: _getTypeIcon(),
-              radius: BorderRadius.circular(16),
+              radius: AppTheme.corners,
             ),
           ),
           const SizedBox(width: 14),
@@ -364,20 +363,15 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  _getTypeLabel().toUpperCase(),
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.muted, letterSpacing: 1),
-                ),
-                const SizedBox(height: 2),
-                Text(
                   _getName(),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTheme.display(size: 18, weight: FontWeight.w600),
+                  style: AppTheme.display(size: 24),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  rating > 0 ? "${_getCity()} · ${rating.toStringAsFixed(1)}" : _getCity(),
-                  style: const TextStyle(color: AppColors.muted, fontSize: 13),
+                  [_getTypeLabel(), _getCity(), if (rating > 0) "${decimal(rating)} sur 5"].join(", "),
+                  style: const TextStyle(color: AppColors.muted, fontSize: 15),
                 ),
                 const SizedBox(height: 8),
                 SizedBox(
@@ -386,7 +380,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                     style: ElevatedButton.styleFrom(
                       minimumSize: const Size(0, 36),
                       padding: const EdgeInsets.symmetric(horizontal: 16),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(borderRadius: AppTheme.corners),
                       textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                     ),
                     onPressed: _navigateToDetail,

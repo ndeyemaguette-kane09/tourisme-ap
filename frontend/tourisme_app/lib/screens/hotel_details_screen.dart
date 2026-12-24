@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/hotel.dart';
 import '../widgets/detail_layout.dart';
+import '../widgets/kit.dart';
 import 'reservation_screen.dart';
 
 class HotelDetailsScreen extends StatelessWidget {
@@ -17,12 +18,6 @@ class HotelDetailsScreen extends StatelessWidget {
     required this.userName,
   });
 
-  String _price() {
-    final p = hotel.price.round().toString();
-    final grouped = p.replaceAllMapped(RegExp(r"\B(?=(\d{3})+(?!\d))"), (_) => " ");
-    return "$grouped FCFA";
-  }
-
   @override
   Widget build(BuildContext context) {
     return DetailLayout(
@@ -31,19 +26,18 @@ class HotelDetailsScreen extends StatelessWidget {
       name: hotel.name,
       imageUrl: hotel.imageUrl,
       tags: const ["Hôtel"],
-      location: [hotel.address, hotel.city].where((e) => e.isNotEmpty).toSet().join(", "),
+      location: placeLabel([hotel.address, hotel.city]),
       rating: hotel.rating,
       description: hotel.description,
       infos: [
-        DetailInfo(Icons.payments_outlined, "Par nuit", _price()),
-        DetailInfo(Icons.location_city_outlined, "Ville", hotel.city.isEmpty ? "—" : hotel.city),
+        if (hotel.city.isNotEmpty) DetailInfo("Ville", hotel.city),
       ],
       actionLabel: "Réserver",
-      actionIcon: Icons.event_available_rounded,
+      actionNote: "${money(hotel.price)}\nla nuit",
       onAction: () => Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) => ReservationScreen(hotelId: hotel.id, userId: userId, token: token),
+          builder: (_) => ReservationScreen(hotel: hotel, token: token),
         ),
       ),
     );

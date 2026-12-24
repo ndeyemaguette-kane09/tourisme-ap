@@ -3,6 +3,7 @@ import 'package:swipe_cards/swipe_cards.dart';
 import '../services/favorite_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import 'kit.dart';
 import 'net_image.dart';
 
 class SwipeEntry {
@@ -118,8 +119,7 @@ class _SwipeDeckState extends State<SwipeDeck> {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
               child: Text(
                 widget.subtitle,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.muted),
+                style: const TextStyle(color: AppColors.muted, fontSize: 16, height: 1.35),
               ),
             ),
             Expanded(child: _deck()),
@@ -136,31 +136,21 @@ class _SwipeDeckState extends State<SwipeDeck> {
       return const Center(child: CircularProgressIndicator(color: AppColors.laterite));
     }
     if (_engine == null || _finished) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(widget.icon, size: 48, color: AppColors.laterite),
-              const SizedBox(height: 12),
-              Text(
-                _entries.isEmpty ? "Rien à afficher pour le moment" : "Tu as tout vu",
-                style: AppTheme.display(size: 20, weight: FontWeight.w700),
+      return Align(
+        alignment: Alignment.topLeft,
+        child: _entries.isEmpty
+            ? EmptyState(
+                title: "Rien à afficher",
+                text: "Vérifie ta connexion puis réessaie.",
+                action: "Réessayer",
+                onAction: _load,
+              )
+            : EmptyState(
+                title: "Tu as tout vu",
+                text: "Ce que tu as gardé t'attend dans tes favoris.",
+                action: "Recommencer",
+                onAction: _load,
               ),
-              const SizedBox(height: 16),
-              if (_entries.isNotEmpty)
-                OutlinedButton(
-                  onPressed: _load,
-                  style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: AppColors.ink),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  ),
-                  child: const Text("Recommencer", style: TextStyle(color: AppColors.ink)),
-                ),
-            ],
-          ),
-        ),
       );
     }
 
@@ -179,55 +169,40 @@ class _SwipeDeckState extends State<SwipeDeck> {
   Widget _card(SwipeEntry e) {
     return GestureDetector(
       onTap: e.onOpen,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(28),
-        child: Stack(
-          fit: StackFit.expand,
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(color: AppColors.field, borderRadius: BorderRadius.circular(14)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            NetImage(url: e.imageUrl, seed: e.name, icon: widget.icon, heroTag: "img-${e.type}-${e.id}"),
-            DecoratedBox(
-              decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.34)),
-            ),
-            if (e.badge != null)
-              Positioned(
-                top: 16,
-                left: 16,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(16)),
-                  child: Text(e.badge!, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                ),
+            Expanded(
+              child: NetImage(
+                url: e.imageUrl,
+                seed: e.name,
+                icon: widget.icon,
+                heroTag: "img-${e.type}-${e.id}",
+                height: double.infinity,
               ),
-            Positioned(
-              left: 20,
-              right: 20,
-              bottom: 22,
+            ),
+            const Frieze(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(e.name, style: AppTheme.display(size: 28, color: Colors.white)),
+                  Text(e.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTheme.display(size: 32)),
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      const Icon(Icons.place_outlined, size: 16, color: Colors.white),
-                      const SizedBox(width: 4),
                       Expanded(
                         child: Text(
-                          e.location,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.white),
+                          [e.location, if (e.badge != null) e.badge].join(", "),
+                          style: const TextStyle(color: AppColors.muted, fontSize: 16),
                         ),
                       ),
-                      const Icon(Icons.star_rounded, size: 16, color: AppColors.lateriteSoft),
-                      Text(
-                        " ${e.rating.toStringAsFixed(1).replaceAll('.', ',')}",
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
-                      ),
+                      RatingText(e.rating),
                     ],
                   ),
-                  const SizedBox(height: 6),
-                  const Text("Touche pour voir la fiche", style: TextStyle(color: Colors.white70, fontSize: 12)),
                 ],
               ),
             ),
@@ -238,36 +213,26 @@ class _SwipeDeckState extends State<SwipeDeck> {
   }
 
   Widget _actions() {
-    Widget button(IconData icon, String label, Color bg, Color fg, double size, VoidCallback onTap) {
-      return Semantics(
-        button: true,
-        label: label,
-        child: GestureDetector(
-          onTap: onTap,
-          child: Container(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(
-              color: bg,
-              shape: BoxShape.circle,
-              border: bg == AppColors.field ? Border.all(color: AppColors.line) : null,
-            ),
-            child: Icon(icon, color: fg, size: size * 0.42),
-          ),
-        ),
-      );
-    }
-
     return Padding(
-      padding: const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          button(Icons.close_rounded, "Passer", AppColors.field, AppColors.ink, 60,
-              () => _engine?.currentItem?.nope()),
-          const SizedBox(width: 24),
-          button(Icons.favorite_rounded, "J'aime", AppColors.laterite, Colors.white, 72,
-              () => _engine?.currentItem?.like()),
+          Expanded(
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 54)),
+              onPressed: () => _engine?.currentItem?.nope(),
+              child: const Text("Passer"),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            flex: 2,
+            child: ElevatedButton.icon(
+              onPressed: () => _engine?.currentItem?.like(),
+              icon: const Icon(Icons.favorite_rounded, size: 20),
+              label: const Text("Garder"),
+            ),
+          ),
         ],
       ),
     );

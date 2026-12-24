@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import '../theme/app_colors.dart';
+import '../services/session.dart';
 import '../theme/app_theme.dart';
 import '../widgets/motion.dart';
-import 'login_screen.dart';
+import 'start.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -24,7 +25,8 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
   );
   final _time = ValueNotifier<double>(0);
   late final Ticker _ticker = createTicker((elapsed) => _time.value = elapsed.inMicroseconds / 1e6);
-  late final List<Animation<double>> _letters = List.generate(_word.length + 1, _letter);
+  late final List<Animation<double>> _letters = List.generate(_word.length, _letter);
+  final Future<bool> _session = Session.restore();
   bool _started = false;
 
   @override
@@ -42,12 +44,13 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
     }
   }
 
-  void _goNext() {
+  Future<void> _goNext() async {
+    await _session;
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 600),
-        pageBuilder: (_, __, ___) => const LoginScreen(),
+        pageBuilder: (_, __, ___) => startScreen(),
         transitionsBuilder: (_, animation, __, child) => FadeTransition(opacity: animation, child: child),
       ),
     );
@@ -71,9 +74,9 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
 
   @override
   Widget build(BuildContext context) {
-    final letters = [..._word.split(''), '.'];
+    final letters = _word.split('');
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.ocean,
       body: SafeArea(
         child: Column(
           children: [
@@ -91,41 +94,35 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
               ),
             ),
             const SizedBox(height: 28),
-            Hero(
-              tag: "brand-wordmark",
-              child: Material(
-                type: MaterialType.transparency,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (var i = 0; i < letters.length; i++)
-                      AnimatedBuilder(
-                        animation: _letters[i],
-                        builder: (context, child) {
-                          final t = _letters[i].value;
-                          return Opacity(
-                            opacity: t.clamp(0.0, 1.0),
-                            child: Transform.translate(offset: Offset(0, 16 * (1 - t)), child: child),
-                          );
-                        },
-                        child: Text(
-                          letters[i],
-                          style: AppTheme.display(
-                            size: 40,
-                            color: i == letters.length - 1 ? AppColors.laterite : AppColors.ink,
-                          ),
-                        ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < letters.length; i++)
+                  AnimatedBuilder(
+                    animation: _letters[i],
+                    builder: (context, child) {
+                      final t = _letters[i].value;
+                      return Opacity(
+                        opacity: t.clamp(0.0, 1.0),
+                        child: Transform.translate(offset: Offset(0, 16 * (1 - t)), child: child),
+                      );
+                    },
+                    child: Text(
+                      letters[i],
+                      style: AppTheme.display(
+                        size: 48,
+                        color: Colors.white,
                       ),
-                  ],
-                ),
-              ),
+                    ),
+                  ),
+              ],
             ),
             const SizedBox(height: 10),
             FadeTransition(
               opacity: _tagline,
               child: const Text(
                 "Dalal ak jàmm",
-                style: TextStyle(color: AppColors.muted, fontSize: 15, letterSpacing: 0.4),
+                style: TextStyle(color: AppColors.ochre, fontSize: 18),
               ),
             ),
             const Spacer(flex: 3),

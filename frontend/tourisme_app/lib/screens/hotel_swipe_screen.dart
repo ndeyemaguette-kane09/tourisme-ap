@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/discover_service.dart';
 import '../services/hotel_service.dart';
+import '../widgets/kit.dart';
 import '../widgets/swipe_deck.dart';
 import 'hotel_details_screen.dart';
 
@@ -33,7 +34,7 @@ class HotelSwipeScreen extends StatelessWidget {
                   imageUrl: h.imageUrl,
                   location: h.city,
                   rating: h.rating,
-                  badge: "${h.price.toStringAsFixed(0)} FCFA / nuit",
+                  badge: "${money(h.price)} la nuit",
                   onOpen: () => Navigator.push(
                     context,
                     MaterialPageRoute(

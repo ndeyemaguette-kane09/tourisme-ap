@@ -33,8 +33,7 @@ class Hotel {
 rating: (json['rating'] ?? 0).toDouble(),
 city: json['city'] ?? '',
     description: json['description'] ?? '',
-    imageUrl: json['imageUrl'] ??
-        "https://images.unsplash.com/photo-1566073771259-6a8506099945",
+    imageUrl: json['imageUrl'] ?? '',
     latitude: (json['latitude'] ?? 0).toDouble(),
     longitude: (json['longitude'] ?? 0).toDouble(),
   );

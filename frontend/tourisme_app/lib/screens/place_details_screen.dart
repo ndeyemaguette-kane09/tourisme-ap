@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../widgets/detail_layout.dart';
+import '../widgets/kit.dart';
 
 class PlaceDetailsScreen extends StatelessWidget {
   final Map<String, dynamic> place;
@@ -16,11 +17,7 @@ class PlaceDetailsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final duration = place["visitDuration"];
     final price = place["entryPrice"];
-    final location = [place["address"], place["city"], place["region"]]
-        .where((e) => e != null && e.toString().isNotEmpty)
-        .map((e) => e.toString())
-        .toSet()
-        .join(", ");
+    final location = placeLabel([place["address"], place["city"], place["region"]]);
 
     return DetailLayout(
       type: "place",
@@ -39,16 +36,9 @@ class PlaceDetailsScreen extends StatelessWidget {
         DetailSection("Bon à savoir", place["tips"] ?? ""),
       ],
       infos: [
-        DetailInfo(
-          Icons.schedule_rounded,
-          "Visite",
-          duration is num ? "${duration % 1 == 0 ? duration.toInt() : duration} h" : "—",
-        ),
-        DetailInfo(
-          Icons.confirmation_number_outlined,
-          "Entrée",
-          price == null ? "—" : price == 0 ? "Libre" : "${(price as num).round()} FCFA",
-        ),
+        if (duration is num)
+          DetailInfo("Visite", "${duration % 1 == 0 ? duration.toInt() : decimal(duration)} h environ"),
+        if (price is num) DetailInfo("Entrée", price == 0 ? "Libre" : money(price)),
       ],
     );
   }

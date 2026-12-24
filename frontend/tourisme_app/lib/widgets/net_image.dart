@@ -22,12 +22,13 @@ class NetImage extends StatelessWidget {
   });
 
   Widget _placeholder() {
-    return Container(
+    return SizedBox(
       width: width,
       height: height,
-      color: AppColors.placeholderFor(seed ?? url),
-      alignment: Alignment.center,
-      child: Icon(icon, color: Colors.white.withValues(alpha: 0.85), size: 32),
+      child: CustomPaint(
+        painter: _PaintedPanel(AppColors.placeholderFor(seed ?? url)),
+        child: Center(child: Icon(icon, color: Colors.white, size: 30)),
+      ),
     );
   }
 
@@ -64,4 +65,33 @@ class NetImage extends StatelessWidget {
     if (heroTag == null) return image;
     return Hero(tag: heroTag!, child: image);
   }
+}
+
+class _PaintedPanel extends CustomPainter {
+  final Color color;
+
+  _PaintedPanel(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.clipRect(Offset.zero & size);
+    canvas.drawRect(Offset.zero & size, Paint()..color = color);
+    final step = (size.shortestSide / 5).clamp(18.0, 64.0);
+    final light = Paint()..color = Colors.white.withValues(alpha: 0.07);
+    final dark = Paint()..color = Colors.black.withValues(alpha: 0.08);
+    var row = 0;
+    for (var y = 0.0; y < size.height; y += step, row++) {
+      for (var x = row.isEven ? 0.0 : -step / 2; x < size.width; x += step) {
+        final triangle = Path()
+          ..moveTo(x, y + step)
+          ..lineTo(x + step / 2, y)
+          ..lineTo(x + step, y + step)
+          ..close();
+        canvas.drawPath(triangle, row % 3 == 2 ? dark : light);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PaintedPanel old) => old.color != color;
 }

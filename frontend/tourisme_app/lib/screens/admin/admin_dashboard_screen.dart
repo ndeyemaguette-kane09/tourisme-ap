@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import '../../config/api_config.dart';
+import '../../services/api_client.dart';
 import '../../services/beach_service.dart';
 import '../../services/event_service.dart';
 import '../../services/hotel_service.dart';
@@ -10,6 +10,7 @@ import '../../services/restaurant_service.dart';
 import '../../services/session.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/kit.dart';
 import '../login_screen.dart';
 import 'manage_beaches_screen.dart';
 import 'manage_events_screen.dart';
@@ -56,7 +57,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
     int? waiting;
     try {
-      final response = await http.get(
+      final response = await api.get(
         Uri.parse("${ApiConfig.baseUrl}/reservations"),
         headers: {"Authorization": "Bearer $token"},
       );
@@ -82,8 +83,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     loadCounts();
   }
 
-  void logout() {
-    Session.clear();
+  Future<void> logout() async {
+    await Session.clear();
+    if (!mounted) return;
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(builder: (_) => const LoginScreen()),
@@ -94,126 +96,95 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final token = widget.token;
+    final n = pending ?? 0;
     return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: RefreshIndicator(
-          color: AppColors.laterite,
-          onRefresh: loadCounts,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-            children: [
-              Row(
+      body: RefreshIndicator(
+        color: AppColors.laterite,
+        onRefresh: loadCounts,
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            Container(
+              color: AppColors.ocean,
+              padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 12, 8, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Text.rich(TextSpan(
-                      text: "Cap Teranga",
-                      style: AppTheme.display(size: 26),
-                      children: [TextSpan(text: ".", style: AppTheme.display(size: 26, color: AppColors.laterite))],
-                    )),
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text("Cap Teranga, administration", style: TextStyle(color: Colors.white, fontSize: 16)),
+                      ),
+                      IconButton(
+                        tooltip: "Déconnexion",
+                        onPressed: logout,
+                        icon: const Icon(Icons.logout_rounded, color: Colors.white),
+                      ),
+                    ],
                   ),
-                  IconButton(
-                    tooltip: "Déconnexion",
-                    onPressed: logout,
-                    icon: const Icon(Icons.logout_rounded, color: AppColors.ink),
+                  const SizedBox(height: 18),
+                  Text(
+                    pending == null
+                        ? "Réservations"
+                        : n == 0
+                            ? "Aucune demande en attente"
+                            : "${plural(n, "demande")} en attente",
+                    style: AppTheme.display(size: 38, color: Colors.white),
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.ochre,
+                      foregroundColor: AppColors.ink,
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                    ),
+                    onPressed: () => open(ManageReservationsScreen(token: token)),
+                    child: const Text("Voir les réservations"),
                   ),
                 ],
               ),
-              const Text("Espace administration", style: TextStyle(color: AppColors.muted)),
-              const SizedBox(height: 20),
-              _pendingBanner(token),
-              const SizedBox(height: 20),
-              Text("Catalogue", style: AppTheme.display(size: 18, weight: FontWeight.w700)),
-              const SizedBox(height: 12),
-              GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: 1.25,
+            ),
+            const Frieze(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 28, 20, 32),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _tile("Lieux", Icons.account_balance_rounded, counts["places"], ManagePlacesScreen(token: token)),
-                  _tile("Hôtels", Icons.hotel_rounded, counts["hotels"], ManageHotelsScreen(token: token)),
-                  _tile("Restaurants", Icons.restaurant_rounded, counts["restaurants"],
-                      ManageRestaurantsScreen(token: token)),
-                  _tile("Plages", Icons.beach_access_rounded, counts["beaches"], ManageBeachesScreen(token: token)),
-                  _tile("Fêtes à venir", Icons.event_rounded, counts["events"], ManageEventsScreen(token: token)),
+                  Text("Catalogue", style: AppTheme.display(size: 28)),
+                  const SizedBox(height: 12),
+                  _row("Sites", counts["places"], ManagePlacesScreen(token: token)),
+                  _row("Hôtels", counts["hotels"], ManageHotelsScreen(token: token)),
+                  _row("Restaurants", counts["restaurants"], ManageRestaurantsScreen(token: token)),
+                  _row("Plages", counts["beaches"], ManageBeachesScreen(token: token)),
+                  _row("Fêtes à venir", counts["events"], ManageEventsScreen(token: token)),
+                  const Divider(),
                 ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _pendingBanner(String token) {
-    final n = pending;
-    final text = n == null
-        ? "Réservations"
-        : n == 0
-            ? "Aucune réservation en attente"
-            : "$n réservation${n > 1 ? 's' : ''} en attente";
-    return Material(
-      color: AppColors.ink,
-      borderRadius: BorderRadius.circular(22),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(22),
-        onTap: () => open(ManageReservationsScreen(token: token)),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: const BoxDecoration(color: AppColors.laterite, shape: BoxShape.circle),
-                child: const Icon(Icons.event_note_rounded, color: Colors.white),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(text, style: AppTheme.display(size: 17, weight: FontWeight.w700, color: Colors.white)),
-                    const SizedBox(height: 2),
-                    const Text("Confirmer ou annuler les demandes",
-                        style: TextStyle(color: Colors.white70, fontSize: 13)),
-                  ],
-                ),
-              ),
-              const Icon(Icons.chevron_right_rounded, color: Colors.white),
-            ],
+  Widget _row(String label, int? count, Widget screen) {
+    return InkWell(
+      onTap: () => open(screen),
+      child: Column(
+        children: [
+          const Divider(),
+          SizedBox(
+            height: 64,
+            child: Row(
+              children: [
+                Expanded(child: Text(label, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w500))),
+                Text(count?.toString() ?? "", style: AppTheme.display(size: 26)),
+                const SizedBox(width: 6),
+                const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+              ],
+            ),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _tile(String label, IconData icon, int? count, Widget screen) {
-    return Material(
-      color: AppColors.card,
-      borderRadius: BorderRadius.circular(22),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(22),
-        onTap: () => open(screen),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: AppColors.line),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(icon, color: AppColors.laterite),
-              const Spacer(),
-              Text(count?.toString() ?? "–", style: AppTheme.display(size: 28)),
-              Text(label, style: const TextStyle(color: AppColors.muted)),
-            ],
-          ),
-        ),
+        ],
       ),
     );
   }

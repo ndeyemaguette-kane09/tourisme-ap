@@ -43,7 +43,7 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
       return;
     }
     setState(() => _saving = true);
-    final ok = await AccountService.update(
+    final error = await AccountService.update(
       widget.userId,
       name: _name.text.trim(),
       email: email,
@@ -51,10 +51,10 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
     );
     if (!mounted) return;
     setState(() => _saving = false);
-    if (ok) {
+    if (error == null) {
       Navigator.pop(context, true);
     } else {
-      showAdminMessage(context, "Impossible d'enregistrer, réessaie plus tard");
+      showAdminMessage(context, error);
     }
   }
 
@@ -82,10 +82,6 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
         AdminField(label: "Nom complet", controller: _name),
         AdminField(label: "E-mail", controller: _email),
         AdminField(label: "Téléphone", controller: _phone, hint: "77 000 00 00"),
-        const Text(
-          "Si tu changes ton e-mail, reconnecte-toi avec le nouveau.",
-          style: TextStyle(color: AppColors.muted, fontSize: 13),
-        ),
       ],
     );
   }
@@ -106,8 +102,8 @@ class _PasswordScreenState extends State<PasswordScreen> {
   bool _saving = false;
 
   Future<void> _save() async {
-    if (_new.text.length < 6) {
-      showAdminMessage(context, "Au moins 6 caractères");
+    if (_new.text.length < 8) {
+      showAdminMessage(context, "Au moins 8 caractères");
       return;
     }
     if (_new.text != _confirm.text) {
@@ -115,13 +111,13 @@ class _PasswordScreenState extends State<PasswordScreen> {
       return;
     }
     setState(() => _saving = true);
-    final ok = await AccountService.changePassword(widget.userId, _old.text, _new.text);
+    final error = await AccountService.changePassword(widget.userId, _old.text, _new.text);
     if (!mounted) return;
     setState(() => _saving = false);
-    if (ok) {
+    if (error == null) {
       Navigator.pop(context, true);
     } else {
-      showAdminMessage(context, "Mot de passe actuel incorrect");
+      showAdminMessage(context, error);
     }
   }
 
@@ -139,7 +135,7 @@ class _PasswordScreenState extends State<PasswordScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+          Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
           const SizedBox(height: 6),
           TextField(controller: c, obscureText: true),
         ],
@@ -168,7 +164,7 @@ class AboutScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const body = TextStyle(fontSize: 15, height: 1.5, color: AppColors.ink);
+    const body = TextStyle(fontSize: 17, height: 1.5, color: AppColors.ink);
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(title: const Text("À propos")),
@@ -190,20 +186,20 @@ class AboutScreen extends StatelessWidget {
             style: body,
           ),
           const SizedBox(height: 28),
-          Text("Photos", style: AppTheme.display(size: 18, weight: FontWeight.w600)),
+          Text("Photos", style: AppTheme.display(size: 24)),
           const SizedBox(height: 8),
           const Text(
             "Les photos des sites proviennent de Wikimedia Commons, sous licences libres "
             "(CC BY, CC BY-SA). Les auteurs sont crédités dans le README du projet.",
-            style: TextStyle(fontSize: 14, height: 1.5, color: AppColors.muted),
+            style: TextStyle(fontSize: 16, height: 1.5, color: AppColors.muted),
           ),
           const SizedBox(height: 20),
-          Text("Dates des fêtes", style: AppTheme.display(size: 18, weight: FontWeight.w600)),
+          Text("Dates des fêtes", style: AppTheme.display(size: 24)),
           const SizedBox(height: 8),
           const Text(
             "Les dates religieuses suivent le calendrier lunaire. Celles marquées « estimée » "
             "peuvent bouger d'un ou deux jours selon l'observation du croissant.",
-            style: TextStyle(fontSize: 14, height: 1.5, color: AppColors.muted),
+            style: TextStyle(fontSize: 16, height: 1.5, color: AppColors.muted),
           ),
         ],
       ),

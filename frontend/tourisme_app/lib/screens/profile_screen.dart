@@ -11,6 +11,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import 'favorites_screen.dart';
 import 'events_screen.dart';
+import 'notifications_screen.dart';
 import 'account_screens.dart';
 import '../services/account_service.dart';
 import '../widgets/admin_kit.dart';
@@ -31,34 +32,18 @@ class ProfileScreen extends StatefulWidget {
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
-class _ProfileScreenState extends State<ProfileScreen>
-    with SingleTickerProviderStateMixin {
+class _ProfileScreenState extends State<ProfileScreen> {
   File? profileImage;
   final ImagePicker picker = ImagePicker();
   int? _favoriteCount;
   int? _reservationCount;
   late String _name = widget.userName;
 
-  late AnimationController _animController;
-  late Animation<double> _fadeAnim;
-
   @override
   void initState() {
     super.initState();
     loadProfileImage();
     _loadCounts();
-    _animController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 700),
-    );
-    _fadeAnim = CurvedAnimation(parent: _animController, curve: Curves.easeOut);
-    _animController.forward();
-  }
-
-  @override
-  void dispose() {
-    _animController.dispose();
-    super.dispose();
   }
 
   Future<void> loadProfileImage() async {
@@ -91,112 +76,73 @@ class _ProfileScreenState extends State<ProfileScreen>
     }
   }
 
+  void _open(Widget screen) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen)).then((_) => _loadCounts());
+  }
+
+  String _count(int? n) => n == null ? "" : "$n";
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
-      body: FadeTransition(
-        opacity: _fadeAnim,
-        child: SafeArea(
-          child: RefreshIndicator(
-            color: AppColors.laterite,
-            onRefresh: _loadCounts,
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 128),
+          children: [
+            Row(
               children: [
-                Text("Profil", style: AppTheme.display(size: 30)),
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    _avatar(),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(_name, style: AppTheme.display(size: 26)),
-                          const SizedBox(height: 2),
-                          const Text("Touche la photo pour la changer", style: TextStyle(color: AppColors.muted, fontSize: 13)),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-                Row(
-                  children: [
-                    _statCard("Favoris", _favoriteCount),
-                    const SizedBox(width: 12),
-                    _statCard("Réservations", _reservationCount),
-                  ],
-                ),
-                const SizedBox(height: 28),
-                _sectionTitle("Mon espace"),
-                _profileOption(
-                  icon: Icons.luggage_outlined,
-                  title: "Mes réservations",
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => MyReservationsScreen(userId: widget.userId, token: widget.token),
-                    ),
-                  ).then((_) => _loadCounts()),
-                ),
-                _profileOption(
-                  icon: Icons.favorite_border_rounded,
-                  title: "Lieux sauvegardés",
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const FavoritesScreen()),
-                  ).then((_) => _loadCounts()),
-                ),
-                _profileOption(
-                  icon: Icons.event_outlined,
-                  title: "Calendrier des fêtes",
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const EventsScreen()),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                _sectionTitle("Compte"),
-                _profileOption(
-                  icon: Icons.person_outline_rounded,
-                  title: "Informations personnelles",
-                  onTap: _openAccountInfo,
-                ),
-                _profileOption(
-                  icon: Icons.lock_outline_rounded,
-                  title: "Mot de passe",
-                  onTap: _openPassword,
-                ),
-                const SizedBox(height: 20),
-                _sectionTitle("Aide"),
-                _profileOption(
-                  icon: Icons.info_outline_rounded,
-                  title: "À propos de Cap Teranga",
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const AboutScreen()),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                _profileOption(
-                  icon: Icons.logout_rounded,
-                  title: "Déconnexion",
-                  isDestructive: true,
-                  onTap: _logout,
-                ),
-                _profileOption(
-                  icon: Icons.delete_outline_rounded,
-                  title: "Supprimer mon compte",
-                  isDestructive: true,
-                  onTap: _deleteAccount,
-                ),
+                _avatar(),
+                const SizedBox(width: 18),
+                Expanded(child: Text(_name, style: AppTheme.display(size: 36))),
+              ],
+            ),
+            const SizedBox(height: 28),
+            _row("Mes réservations", () => _open(MyReservationsScreen(userId: widget.userId, token: widget.token)),
+                note: _count(_reservationCount)),
+            _row("Lieux gardés", () => _open(const FavoritesScreen()), note: _count(_favoriteCount)),
+            _row("Notifications", () => _open(const NotificationsScreen())),
+            _row("Calendrier des fêtes", () => _open(const EventsScreen())),
+            const Divider(),
+            const SizedBox(height: 32),
+            Text("Compte", style: AppTheme.display(size: 24)),
+            const SizedBox(height: 12),
+            _row("Informations personnelles", _openAccountInfo),
+            _row("Mot de passe", _openPassword),
+            _row("À propos de Cap Teranga", () => _open(const AboutScreen())),
+            const Divider(),
+            const SizedBox(height: 28),
+            OutlinedButton(onPressed: _logout, child: const Text("Me déconnecter")),
+            const SizedBox(height: 8),
+            TextButton(
+              style: TextButton.styleFrom(foregroundColor: AppColors.laterite),
+              onPressed: _deleteAccount,
+              child: const Text("Supprimer mon compte"),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _row(String title, VoidCallback onTap, {String note = ""}) {
+    return InkWell(
+      onTap: onTap,
+      child: Column(
+        children: [
+          const Divider(),
+          SizedBox(
+            height: 58,
+            child: Row(
+              children: [
+                Expanded(child: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w500))),
+                Text(note, style: const TextStyle(fontSize: 17, color: AppColors.muted)),
+                const SizedBox(width: 6),
+                const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
               ],
             ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -220,8 +166,9 @@ class _ProfileScreenState extends State<ProfileScreen>
     if (ok == true && mounted) showAdminMessage(context, "Mot de passe mis à jour");
   }
 
-  void _logout() {
-    Session.clear();
+  Future<void> _logout() async {
+    await Session.clear();
+    if (!mounted) return;
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(builder: (_) => const LoginScreen()),
@@ -231,12 +178,12 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   Future<void> _deleteAccount() async {
     if (!await confirmDelete(context, "mon compte")) return;
-    final ok = await AccountService.delete(widget.userId);
+    final error = await AccountService.delete(widget.userId);
     if (!mounted) return;
-    if (ok) {
+    if (error == null) {
       _logout();
     } else {
-      showAdminMessage(context, "Suppression impossible pour le moment");
+      showAdminMessage(context, error);
     }
   }
 
@@ -250,7 +197,7 @@ class _ProfileScreenState extends State<ProfileScreen>
           children: [
             CircleAvatar(
               radius: 36,
-              backgroundColor: AppColors.lateriteSoft,
+              backgroundColor: AppColors.ochre,
               backgroundImage: profileImage != null ? FileImage(profileImage!) : null,
               child: profileImage == null
                   ? Text(
@@ -275,52 +222,6 @@ class _ProfileScreenState extends State<ProfileScreen>
           ],
         ),
       ),
-    );
-  }
-
-  Widget _statCard(String label, int? value) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.line),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(value?.toString() ?? "–", style: AppTheme.display(size: 28)),
-            Text(label, style: const TextStyle(color: AppColors.muted)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _sectionTitle(String title) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Text(
-        title.toUpperCase(),
-        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.muted, letterSpacing: 1),
-      ),
-    );
-  }
-
-  Widget _profileOption({
-    required IconData icon,
-    required String title,
-    required VoidCallback onTap,
-    bool isDestructive = false,
-  }) {
-    final color = isDestructive ? AppColors.laterite : AppColors.ink;
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-      leading: Icon(icon, color: color),
-      title: Text(title, style: TextStyle(color: color, fontWeight: FontWeight.w600)),
-      trailing: isDestructive ? null : const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
-      onTap: onTap,
     );
   }
 }

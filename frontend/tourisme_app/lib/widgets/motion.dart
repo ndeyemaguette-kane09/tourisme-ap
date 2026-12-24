@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import '../theme/app_colors.dart';
 
 bool reduceMotion(BuildContext context) => MediaQuery.maybeOf(context)?.disableAnimations ?? false;
@@ -117,13 +118,13 @@ class MorphButton extends StatelessWidget {
           width: busy ? 56 : box.maxWidth,
           height: 56,
           decoration: BoxDecoration(
-            color: phase == ButtonPhase.done ? AppColors.laterite : AppColors.ink,
-            borderRadius: BorderRadius.circular(busy ? 28 : 18),
+            color: phase == ButtonPhase.done ? AppColors.sage : AppColors.ocean,
+            borderRadius: BorderRadius.circular(busy ? 28 : 10),
           ),
           child: Material(
             type: MaterialType.transparency,
             child: InkWell(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(10),
               onTap: busy ? null : onPressed,
               child: Center(
                 child: AnimatedSwitcher(
@@ -177,7 +178,7 @@ class PasswordStrength extends StatelessWidget {
       builder: (context, value, _) {
         final s = score(value.text);
         const labels = ["", "Faible", "Correct", "Solide"];
-        const colors = [AppColors.line, Color(0xFFB9502B), Color(0xFFA86A24), Color(0xFF5E7D5A)];
+        const colors = [AppColors.line, AppColors.laterite, Color(0xFF8A6420), AppColors.sage];
         return Padding(
           padding: const EdgeInsets.only(top: 8),
           child: Row(
@@ -203,7 +204,7 @@ class PasswordStrength extends StatelessWidget {
                     labels[s],
                     key: ValueKey(s),
                     textAlign: TextAlign.right,
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: colors[s]),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: colors[s]),
                   ),
                 ),
               ),
@@ -224,7 +225,8 @@ class PiroguePainter extends CustomPainter {
 
   static const sceneTop = 200.0;
   static const sceneHeight = 140.0;
-  static const _blue = Color(0xFF1F5C78);
+  static const _blue = Color(0xFF2E7089);
+  static const _hullInk = Color(0xFF0A1A22);
   static const _horizon = 296.0;
 
   Path _hull() {
@@ -247,7 +249,7 @@ class PiroguePainter extends CustomPainter {
 
     canvas.save();
     canvas.clipRect(const Rect.fromLTWH(0, 0, w, _horizon - 4));
-    canvas.drawCircle(Offset(168, 262 + 46 * (1 - sun)), 34, Paint()..color = AppColors.laterite);
+    canvas.drawCircle(Offset(168, 262 + 46 * (1 - sun)), 34, Paint()..color = AppColors.ochre);
     canvas.restore();
 
     const waves = [(_horizon, 6.0, 2.5, 1.0, 16.0), (310.0, 5.0, 2.0, 0.55, 11.4), (324.0, 4.0, 2.0, 0.3, 8.7)];
@@ -260,7 +262,7 @@ class PiroguePainter extends CustomPainter {
       canvas.drawPath(
         path,
         Paint()
-          ..color = AppColors.ink.withValues(alpha: alpha)
+          ..color = Colors.white.withValues(alpha: alpha * 0.75)
           ..style = PaintingStyle.stroke
           ..strokeWidth = stroke
           ..strokeCap = StrokeCap.round,
@@ -280,7 +282,7 @@ class PiroguePainter extends CustomPainter {
       canvas.drawCircle(
         Offset(px, _horizon + 4 + math.sin(px / 14) * 1.2),
         2.2,
-        Paint()..color = AppColors.laterite.withValues(alpha: a * 0.85),
+        Paint()..color = AppColors.ochre.withValues(alpha: a * 0.85),
       );
     }
 
@@ -289,7 +291,7 @@ class PiroguePainter extends CustomPainter {
     canvas.rotate(bob * 0.035);
 
     final ink = Paint()
-      ..color = AppColors.ink
+      ..color = _hullInk
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
     canvas.drawLine(const Offset(34, -6), const Offset(34, -40), ink);
@@ -317,7 +319,7 @@ class PiroguePainter extends CustomPainter {
     }
     canvas.drawRect(const Rect.fromLTWH(-70, -4, 140, 3), soft);
     canvas.drawRect(const Rect.fromLTWH(-70, -1, 140, 3), lat);
-    canvas.drawRect(const Rect.fromLTWH(-70, 2, 140, 9), Paint()..color = AppColors.ink);
+    canvas.drawRect(const Rect.fromLTWH(-70, 2, 140, 9), Paint()..color = _hullInk);
     for (final c in const [-30.0, -18.0, -6.0, 6.0, 18.0, 30.0]) {
       canvas.drawCircle(Offset(c, 5.5), 1.4, soft);
     }
@@ -332,82 +334,46 @@ class PiroguePainter extends CustomPainter {
   bool shouldRepaint(PiroguePainter old) => old.sail != sail || old.sun != sun || old.time != time;
 }
 
-class AuthBackdrop extends StatefulWidget {
-  const AuthBackdrop({super.key});
+class PirogueScene extends StatefulWidget {
+  final double height;
+
+  const PirogueScene({super.key, required this.height});
 
   @override
-  State<AuthBackdrop> createState() => _AuthBackdropState();
+  State<PirogueScene> createState() => _PirogueSceneState();
 }
 
-class _AuthBackdropState extends State<AuthBackdrop> with TickerProviderStateMixin {
-  late final AnimationController _spin = AnimationController(vsync: this, duration: const Duration(seconds: 40));
-  late final AnimationController _float = AnimationController(vsync: this, duration: const Duration(seconds: 3));
+class _PirogueSceneState extends State<PirogueScene> with SingleTickerProviderStateMixin {
+  final _time = ValueNotifier<double>(2);
+  late final Ticker _ticker = createTicker((elapsed) => _time.value = 2 + elapsed.inMicroseconds / 1e6);
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (reduceMotion(context)) {
-      _spin.stop();
-      _float.stop();
-    } else if (!_spin.isAnimating) {
-      _spin.repeat();
-      _float.repeat(reverse: true);
-    }
+    if (!reduceMotion(context) && !_ticker.isActive) _ticker.start();
   }
 
   @override
   void dispose() {
-    _spin.dispose();
-    _float.dispose();
+    _ticker.dispose();
+    _time.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: Stack(
-        children: [
-          Positioned(
-            top: -80,
-            right: -110,
-            child: RotationTransition(
-              turns: _spin,
-              child: Container(
-                width: 300,
-                height: 300,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.lateriteSoft, width: 34),
-                ),
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  child: Container(
-                    width: 16,
-                    height: 16,
-                    margin: const EdgeInsets.only(top: 9),
-                    decoration: const BoxDecoration(color: AppColors.laterite, shape: BoxShape.circle),
-                  ),
-                ),
-              ),
-            ),
+    return Container(
+      height: widget.height,
+      color: AppColors.ocean,
+      alignment: Alignment.bottomCenter,
+      child: ClipRect(
+        child: AspectRatio(
+          aspectRatio: 240 / PiroguePainter.sceneHeight,
+          child: ValueListenableBuilder<double>(
+            valueListenable: _time,
+            builder: (context, t, _) => CustomPaint(painter: PiroguePainter(sail: 1, sun: 1, time: t)),
           ),
-          Positioned(
-            top: 150,
-            right: 50,
-            child: AnimatedBuilder(
-              animation: _float,
-              builder: (context, child) => Transform.translate(
-                offset: Offset(0, Curves.easeInOut.transform(_float.value) * 10),
-                child: child,
-              ),
-              child: Container(
-              width: 46,
-              height: 46,
-                decoration: const BoxDecoration(color: AppColors.laterite, shape: BoxShape.circle),
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -418,7 +384,7 @@ class Skeleton extends StatefulWidget {
   final double? width;
   final double radius;
 
-  const Skeleton({super.key, required this.height, this.width, this.radius = 16});
+  const Skeleton({super.key, required this.height, this.width, this.radius = 10});
 
   @override
   State<Skeleton> createState() => _SkeletonState();
@@ -450,7 +416,7 @@ class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin
           height: widget.height,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(widget.radius),
-            color: Color.lerp(AppColors.chip, const Color(0xFFF7F7F3), t),
+            color: Color.lerp(AppColors.chip, const Color(0xFFF4F7F7), t),
           ),
         );
       },

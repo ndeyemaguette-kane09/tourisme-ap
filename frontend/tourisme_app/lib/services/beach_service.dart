@@ -1,15 +1,15 @@
 import 'dart:convert';
-import 'package:http/http.dart' as http;
 import '../models/beach.dart';
 
 import '../config/api_config.dart';
+import 'api_client.dart';
 
 
 class BeachService {
   final String baseUrl = ApiConfig.baseUrl;
 
   Future<List<Beach>> getBeaches(String token) async {
-  final response = await http.get(
+  final response = await api.get(
     Uri.parse("$baseUrl/beaches"),
     headers: {
       "Authorization": "Bearer $token",
@@ -22,7 +22,7 @@ class BeachService {
 }
 
 Future<void> deleteBeach(int id, String token) async {
-  final response = await http.delete(
+  final response = await api.delete(
     Uri.parse("$baseUrl/beaches/$id"),
     headers: {
       "Authorization": "Bearer $token",
@@ -35,7 +35,7 @@ Future<void> deleteBeach(int id, String token) async {
 }
 
 Future<void> updateBeach(int id, Map<String, dynamic> beach, String token) async {
-  final response = await http.put(
+  final response = await api.put(
     Uri.parse("$baseUrl/beaches/$id"),
     headers: {
       "Authorization": "Bearer $token",
@@ -43,9 +43,6 @@ Future<void> updateBeach(int id, Map<String, dynamic> beach, String token) async
     },
     body: jsonEncode(beach),
   );
-
-  print("UPDATE BEACH STATUS: ${response.statusCode}");
-  print("UPDATE BEACH BODY: ${response.body}");
 
   if (response.statusCode != 200 && response.statusCode != 204) {
     throw Exception("Erreur mise à jour plage");

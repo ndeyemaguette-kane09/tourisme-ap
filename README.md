@@ -58,7 +58,16 @@ Prérequis : Docker et Docker Compose.
 
 ```bash
 cd backend
+cp .env.example .env
 docker compose up --build
+```
+
+Dans `.env`, renseigner `JWT_SECRET` (au moins 32 caractères, par exemple avec `openssl rand -base64 48`).
+
+La stack complète, avec `user-service`, Zipkin, Prometheus et Grafana, se lance avec :
+
+```bash
+TRACING_SAMPLING=1 docker compose --profile complet up --build
 ```
 
 Le premier build prend quelques minutes (téléchargement des dépendances Gradle). Au démarrage :
@@ -78,13 +87,27 @@ flutter run --dart-define=API_URL=http://<ip-de-ta-machine>:8080
 
 Sur l'émulateur Android, utiliser `http://10.0.2.2:8080`. Sans `API_URL`, l'application vise `http://192.168.1.105:8080`.
 
+La carte a besoin d'une clé Google Maps, à garder hors du dépôt :
+
+- Android : `maps.apiKey=...` dans `android/local.properties`
+- iOS : `MAPS_API_KEY=...` dans `ios/Flutter/Secrets.xcconfig`
+
+### Tests
+
+```bash
+cd backend/Auth-service && ./gradlew test --tests '*AuthServiceTest'
+cd frontend/tourisme_app && flutter test
+```
+
+La CI GitHub Actions compile et teste chaque service, puis l'application.
+
 ## Recommandations
 
 Filtrage basé sur le contenu, calculé dans `recommendation-service` à partir du catalogue de `tourism-service`.
 
 1. **Profil utilisateur** : chaque interaction ajoute un poids à la catégorie, à la ville et au type du lieu concerné : réservation (+4), favori (+3), like (+2), dislike (−1,5), catégories déclarées (+2).
 2. **Score d'un lieu** : `0,45 × affinité catégorie + 0,20 × affinité ville + 0,10 × affinité type + 0,25 × note / 5`, chaque affinité étant normalisée par le maximum du profil.
-3. Les lieux déjà réservés ou en favoris sont exclus, et chaque suggestion est accompagnée d'une explication (« Parce que vous aimez les lieux historiques »).
+3. Les lieux déjà réservés ou en favoris sont exclus, et chaque suggestion est accompagnée d'une explication (« Parce que tu aimes les lieux historiques »).
 4. **Cold start** : sans historique, l'utilisateur reçoit les lieux les mieux notés, en alternant les types pour éviter une liste de 10 hôtels.
 
 `GET /recommendations/user/{userId}?limit=10&categories=NATURE,HISTORIQUE`
@@ -100,7 +123,7 @@ Filtrage basé sur le contenu, calculé dans `recommendation-service` à partir 
 
 ## Observabilité et résilience
 
-Lancés avec le reste de la stack :
+Lancés avec le profil `complet` :
 
 | Outil | URL | Usage |
 |---|---|---|
@@ -118,17 +141,26 @@ Resilience4j protège les appels inter-services :
 
 | Méthode | Route | Accès |
 |---|---|---|
-| POST | `/auth/register`, `/auth/login` | public |
+| POST | `/auth/register`, `/auth/login`, `/auth/refresh` | public |
+| GET / PUT / DELETE | `/auth/profile/{id}` | titulaire du compte ou ADMIN |
+| GET, PUT | `/notifications/user/{id}`, `/notifications/user/{id}/read` | titulaire du compte ou ADMIN |
 | GET | `/hotels`, `/restaurants`, `/beaches`, `/places`, `/categories`, `/events` | public |
 | GET | `/search?q=&type=&city=&category=&minRating=&maxPrice=` | public |
 | POST/PUT/DELETE | `/hotels`, `/restaurants`, `/beaches`, `/places`, `/events` | ADMIN |
-| GET / POST | `/reviews?entityId=&entityType=` | public |
+| GET | `/reviews?entityId=&entityType=` | public |
+| POST | `/reviews` | connecté, un avis par personne et par lieu |
 | POST | `/reservations` | connecté |
-| GET | `/reservations/user/{id}` | connecté |
-| PUT | `/reservations/{id}/cancel` | connecté |
+| GET | `/reservations/user/{id}` | titulaire du compte ou ADMIN |
+| PUT | `/reservations/{id}/cancel` | auteur de la réservation ou ADMIN |
 | GET, PUT | `/reservations`, `/reservations/{id}/confirm` | ADMIN |
 | GET / POST / DELETE | `/recommendations/favorites` | connecté |
 | GET | `/recommendations/user/{id}`, `/recommendations/itinerary` | connecté |
+
+## Sécurité
+
+- Le JWT porte l'identifiant, le nom et le rôle. Chaque service vérifie la signature et compare l'identifiant du jeton à la ressource demandée ; celui envoyé par le client est ignoré.
+- Jeton d'accès d'une heure, renouvelé par un jeton de 30 jours stocké dans le trousseau du téléphone. Changer de mot de passe ferme les autres sessions.
+- Les secrets viennent des variables d'environnement, et seule la gateway est exposée sur le réseau.
 
 ## Données
 
@@ -141,7 +173,7 @@ Photos issues de Wikimedia Commons, sous licence libre. Les auteurs et licences 
 - Île de Gorée — [Ile-de-goree.jpg](https://commons.wikimedia.org/wiki/File:Ile-de-goree.jpg)
 - Monument de la Renaissance africaine — [Monument_renaissance.jpg](https://commons.wikimedia.org/wiki/File:Monument_renaissance.jpg)
 - Lac Rose — [Lac_Rose_in_Senegal.jpg](https://commons.wikimedia.org/wiki/File:Lac_Rose_in_Senegal.jpg)
-- Grande Mosquée de Touba — [Touba_moschee.jpg](https://commons.wikimedia.org/wiki/File:Touba_moschee.jpg)
+- Grande Mosquée de Touba — [Grande mosquée de Touba.jpg](https://commons.wikimedia.org/wiki/File:Grande_mosqu%C3%A9e_de_Touba.jpg), Malickdieye38, CC BY-SA 4.0
 - Île de Saint-Louis — [Island_of_Saint-Louis-113799.jpg](https://commons.wikimedia.org/wiki/File:Island_of_Saint-Louis-113799.jpg)
 - Pont Faidherbe — [Saintlouis_pont_Faidherbe.jpg](https://commons.wikimedia.org/wiki/File:Saintlouis_pont_Faidherbe.jpg)
 - Maison des esclaves — [Maison des Esclaves 04045.JPG](https://commons.wikimedia.org/wiki/File:Maison_des_Esclaves_04045.JPG), Serge Ottaviani

@@ -27,8 +27,7 @@ class Restaurant {
       name: json['name'] ?? '',
       address: json['address'] ?? '',
       rating: (json['rating'] ?? 0).toDouble(),
-      imageUrl: json['imageUrl'] ?? 
-          "https://images.unsplash.com/photo-1555992336-03a23c7b20ee",
+      imageUrl: json['imageUrl'] ?? '',
       description: json['description'] ?? '',
       city: json['city'] ?? '',
       latitude: (json['latitude'] ?? 0).toDouble(),

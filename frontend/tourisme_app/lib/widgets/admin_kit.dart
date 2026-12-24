@@ -21,9 +21,7 @@ Future<bool> confirmDelete(BuildContext context, String name) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      backgroundColor: AppColors.background,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      title: Text("Supprimer « $name » ?", style: AppTheme.display(size: 20, weight: FontWeight.w700)),
+      title: Text("Supprimer « $name » ?"),
       content: const Text("Cette action est définitive.", style: TextStyle(color: AppColors.muted)),
       actions: [
         TextButton(
@@ -65,7 +63,7 @@ class AdminField extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+          Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
           const SizedBox(height: 6),
           TextField(
             controller: controller,
@@ -101,7 +99,7 @@ class GpsFields extends StatelessWidget {
         ),
         const Text(
           "Sans coordonnées, le lieu n'apparaît ni sur la carte ni dans les circuits.",
-          style: TextStyle(color: AppColors.muted, fontSize: 12),
+          style: TextStyle(color: AppColors.muted, fontSize: 14),
         ),
       ],
     );
@@ -130,13 +128,12 @@ class AdminSection extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.line),
+        borderRadius: AppTheme.corners,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: AppTheme.display(size: 17, weight: FontWeight.w700)),
+          Text(title, style: AppTheme.display(size: 22)),
           const SizedBox(height: 14),
           ...children,
         ],
@@ -245,7 +242,7 @@ class _AdminListPageState extends State<AdminListPage> {
       backgroundColor: AppColors.background,
       appBar: AppBar(title: Text(widget.title)),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppColors.ink,
+        backgroundColor: AppColors.ocean,
         foregroundColor: Colors.white,
         onPressed: () async {
           await widget.onAdd();
@@ -298,7 +295,7 @@ class _AdminListPageState extends State<AdminListPage> {
                       if (i == 0) {
                         return Text(
                           "${rows.length} élément${rows.length > 1 ? 's' : ''}",
-                          style: const TextStyle(color: AppColors.muted, fontSize: 13),
+                          style: const TextStyle(color: AppColors.muted, fontSize: 15),
                         );
                       }
                       return _tile(rows[i - 1]);
@@ -316,34 +313,33 @@ class _AdminListPageState extends State<AdminListPage> {
   Widget _tile(AdminRow row) {
     return Material(
       color: AppColors.card,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: AppTheme.corners,
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: AppTheme.corners,
         onTap: row.onEdit,
         child: Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppColors.line),
+            borderRadius: AppTheme.corners,
           ),
           child: Row(
             children: [
-              NetImage(url: row.imageUrl, seed: row.title, icon: widget.icon, radius: BorderRadius.circular(12), width: 64, height: 64),
+              NetImage(url: row.imageUrl, seed: row.title, icon: widget.icon, radius: BorderRadius.circular(6), width: 64, height: 64),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(row.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                     const SizedBox(height: 2),
                     Text(row.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                        style: const TextStyle(color: AppColors.muted, fontSize: 15)),
                     if (!row.hasGps)
                       const Padding(
                         padding: EdgeInsets.only(top: 4),
                         child: Text("Pas de coordonnées GPS",
-                            style: TextStyle(color: AppColors.laterite, fontSize: 12, fontWeight: FontWeight.w600)),
+                            style: TextStyle(color: AppColors.laterite, fontSize: 14, fontWeight: FontWeight.w600)),
                       ),
                   ],
                 ),

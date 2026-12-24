@@ -47,8 +47,6 @@ public User getUserById(Long id) {
     user.setPhoneNumber(updatedUser.getPhoneNumber());
     user.setProfileImage(updatedUser.getProfileImage());
 
-    System.out.println(updatedUser.getCity());
-System.out.println(updatedUser.getPhoneNumber());
     return repository.save(user);
 }
 }

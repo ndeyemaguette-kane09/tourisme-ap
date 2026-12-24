@@ -1,14 +1,14 @@
 import 'dart:convert';
-import 'package:http/http.dart' as http;
 import '../models/hotel.dart';
 import '../config/api_config.dart';
+import 'api_client.dart';
 
 class HotelService {
   final String baseUrl = ApiConfig.baseUrl;
 
   Future<List<Hotel>> getHotels(String token) async {
     
-    final response = await http.get(
+    final response = await api.get(
       Uri.parse("$baseUrl/hotels"),
       headers: {
         "Authorization": "Bearer $token",
@@ -17,11 +17,8 @@ class HotelService {
       
     );
 
-    print("HOTEL STATUS: ${response.statusCode}");
-    print("HOTEL BODY: ${response.body}");
-
     if (response.statusCode == 200) {
-      List data = json.decode(response.body);
+      List data = jsonDecode(utf8.decode(response.bodyBytes));
       return data.map((e) => Hotel.fromJson(e)).toList();
     } else {
       throw Exception("Erreur chargement hôtels");
@@ -29,7 +26,7 @@ class HotelService {
   }
 
   Future<void> deleteHotel(int id, String token) async {
-  await http.delete(
+  await api.delete(
     Uri.parse("$baseUrl/hotels/$id"),
     headers: {
       "Authorization": "Bearer $token",
@@ -39,7 +36,7 @@ class HotelService {
 }
 
   Future<void> addHotel(Map<String, dynamic> hotel, String token) async {
-    final response = await http.post(
+    final response = await api.post(
       Uri.parse("$baseUrl/hotels"),
       headers: {
         "Authorization": "Bearer $token",
@@ -54,7 +51,7 @@ class HotelService {
   }
 
   Future<void> updateHotel(int id, Map<String, dynamic> hotel, String token) async {
-  final response = await http.put(
+  final response = await api.put(
     Uri.parse("$baseUrl/hotels/$id"),
     headers: {
       "Authorization": "Bearer $token",
@@ -62,9 +59,6 @@ class HotelService {
     },
     body: jsonEncode(hotel),
   );
-
-  print("UPDATE STATUS: ${response.statusCode}");
-  print("UPDATE BODY: ${response.body}");
 
   if (response.statusCode != 200 && response.statusCode != 204) {
     throw Exception("Erreur mise à jour hôtel");

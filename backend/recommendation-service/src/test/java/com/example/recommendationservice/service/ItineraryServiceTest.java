@@ -104,7 +104,7 @@ class ItineraryServiceTest {
                 item("hotel", 11, "Dakar", "MODERNE", 14.685, -17.471, null)
         ));
 
-        Map<String, Object> day = (Map<String, Object>) ((List<?>) service.build(1, null, null).get("days")).get(0);
+        Map<String, Object> day = (Map<String, Object>) ((List<?>) service.build(2, null, null).get("days")).get(0);
 
         assertEquals(10L, ((Map<?, ?>) day.get("hotel")).get("id"));
     }

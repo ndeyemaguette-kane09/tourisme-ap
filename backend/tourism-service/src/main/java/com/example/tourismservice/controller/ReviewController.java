@@ -3,6 +3,7 @@ package com.example.tourismservice.controller;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.tourismservice.entity.Review;
+import com.example.tourismservice.security.CurrentUser;
 import com.example.tourismservice.service.ReviewService;
 
 @RestController
@@ -21,8 +23,8 @@ public class ReviewController {
     private ReviewService service;
 
     @PostMapping
-    public Review addReview(@RequestBody Review review) {
-        return service.addReview(review);
+    public Review addReview(@RequestBody Review review, @AuthenticationPrincipal CurrentUser user) {
+        return service.addReview(review, user);
     }
 
     @GetMapping

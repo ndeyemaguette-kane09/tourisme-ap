@@ -8,97 +8,65 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import com.example.authservice.entity.User;
+import com.example.authservice.repository.UserRepository;
 import com.example.authservice.service.JwtService;
+
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 
 @Component
 public class JwtFilter extends OncePerRequestFilter {
 
-    @Autowired
-    private JwtService jwtService;
+    private final JwtService jwtService;
+    private final UserRepository userRepository;
 
-    @Autowired
-    private UserDetailsService userDetailsService;
+    public JwtFilter(JwtService jwtService, UserRepository userRepository) {
+        this.jwtService = jwtService;
+        this.userRepository = userRepository;
+    }
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request,
-                                    HttpServletResponse response,
-                                    FilterChain filterChain)
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        return List.of("/auth/login", "/auth/register", "/auth/refresh").contains(request.getServletPath());
+    }
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
 
-        String path = request.getServletPath();
-
-        if (path.equals("/auth/login") || path.equals("/auth/register")) {
-    filterChain.doFilter(request, response);
-    return;
-}
-
-        String authHeader = request.getHeader("Authorization");
-
-        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            filterChain.doFilter(request, response);
+        String header = request.getHeader("Authorization");
+        if (header == null || !header.startsWith("Bearer ")) {
+            chain.doFilter(request, response);
             return;
         }
 
-        String token = authHeader.substring(7);
-        String email = jwtService.extractEmail(token);
-
-        if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-
-            //UserDetails userDetails = userDetailsService.loadUserByUsername(email);
-            System.out.println("EMAIL FROM TOKEN = " + email);
-
-UserDetails userDetails;
-
-try {
-    userDetails = userDetailsService.loadUserByUsername(email);
-    System.out.println("USER FOUND = " + userDetails.getUsername());
-} catch (Exception e) {
-    System.out.println("USER NOT FOUND");
-    e.printStackTrace();
-    filterChain.doFilter(request, response);
-    return;
-}
-
-
-
-            System.out.println("TOKEN = " + token);
-System.out.println("EMAIL = " + email);
-            if (jwtService.isTokenValid(token, userDetails.getUsername())) {
-                System.out.println("TOKEN VALID");
-                // Extract role from token
-                String role = jwtService.extractClaim(token, claims -> claims.get("role", String.class));
-
-                // Convert role to Spring Security format
-               List<SimpleGrantedAuthority> authorities =
-        List.of(new SimpleGrantedAuthority(role));
-
-                // Create authentication with role
-                UsernamePasswordAuthenticationToken authToken =
-                        new UsernamePasswordAuthenticationToken(
-                                userDetails,
-                                null,
-                                authorities
-                        );
-
-                authToken.setDetails(
-                        new WebAuthenticationDetailsSource().buildDetails(request)
-                );
-
-                SecurityContextHolder.getContext().setAuthentication(authToken);
-                System.out.println("AUTHENTICATION SET");
+        User user = null;
+        try {
+            Claims claims = jwtService.parse(header.substring(7));
+            Long userId = claims.get("userId", Long.class);
+            if (userId != null) {
+                user = userRepository.findById(userId)
+                        .filter(u -> u.getTokenVersion() == claims.get("version", Integer.class))
+                        .orElse(null);
             }
+        } catch (JwtException | IllegalArgumentException e) {
+            logger.debug("Jeton refusé");
         }
 
-        filterChain.doFilter(request, response);
+        if (user == null) {
+            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Session invalide");
+            return;
+        }
+
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                user, null, List.of(new SimpleGrantedAuthority(user.getRole().getName()))));
+        chain.doFilter(request, response);
     }
 }

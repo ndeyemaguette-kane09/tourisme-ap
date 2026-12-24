@@ -26,15 +26,8 @@ class PillNavBar extends StatelessWidget {
       height: 64,
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
-        color: AppColors.ink,
+        color: AppColors.ocean,
         borderRadius: BorderRadius.circular(32),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.18),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
-          ),
-        ],
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -52,7 +45,7 @@ class PillNavBar extends StatelessWidget {
                 duration: const Duration(milliseconds: 300),
                 curve: Curves.easeOutCubic,
                 height: 48,
-                padding: EdgeInsets.symmetric(horizontal: active ? 16 : 12),
+                padding: EdgeInsets.symmetric(horizontal: active ? 16 : 11),
                 decoration: BoxDecoration(
                   color: active ? AppColors.background : Colors.transparent,
                   borderRadius: BorderRadius.circular(24),

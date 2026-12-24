@@ -15,11 +15,21 @@ public class NotificationService {
     private NotificationRepository notificationRepository;
 
     public Notification createNotification(Notification notification) {
+        notification.setId(null);
+        notification.setRead(false);
         notification.setCreatedAt(LocalDateTime.now());
         return notificationRepository.save(notification);
     }
 
     public List<Notification> getNotificationsByUser(Long userId) {
-        return notificationRepository.findByUserId(userId);
+        return notificationRepository.findByUserIdOrderByCreatedAtDesc(userId);
+    }
+
+    public void markAllRead(Long userId) {
+        List<Notification> unread = notificationRepository.findByUserIdOrderByCreatedAtDesc(userId).stream()
+                .filter(n -> !n.isRead())
+                .toList();
+        unread.forEach(n -> n.setRead(true));
+        notificationRepository.saveAll(unread);
     }
 }

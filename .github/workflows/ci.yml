@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - discovery-server
+          - api-gateway
+          - Auth-service
+          - tourism-service
+          - Booking-service
+          - recommendation-service
+          - notification-service
+          - user-service
+    services:
+      mysql:
+        image: mysql:8
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -proot"
+          --health-interval 5s
+          --health-retries 20
+    env:
+      JWT_SECRET: cle-utilisee-uniquement-par-la-ci-0123456789
+      SPRING_DATASOURCE_URL: jdbc:mysql://localhost:3306/ci?createDatabaseIfNotExist=true
+      EUREKA_CLIENT_ENABLED: ${{ matrix.service == 'discovery-server' }}
+    defaults:
+      run:
+        working-directory: backend/${{ matrix.service }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: chmod +x gradlew && ./gradlew build --no-daemon
+
+  app:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend/tourisme_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test

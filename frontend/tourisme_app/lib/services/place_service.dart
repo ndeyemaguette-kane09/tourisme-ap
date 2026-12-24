@@ -1,6 +1,6 @@
 import 'dart:convert';
-import 'package:http/http.dart' as http;
 import '../config/api_config.dart';
+import 'api_client.dart';
 
 class PlaceService {
   final String baseUrl = ApiConfig.baseUrl;
@@ -11,14 +11,14 @@ class PlaceService {
       };
 
   Future<List<Map<String, dynamic>>> getPlaces(String token) async {
-    final response = await http.get(Uri.parse("$baseUrl/places"), headers: _headers(token));
+    final response = await api.get(Uri.parse("$baseUrl/places"), headers: _headers(token));
     if (response.statusCode != 200) throw Exception("Erreur chargement lieux");
     final List data = jsonDecode(utf8.decode(response.bodyBytes));
     return data.cast<Map<String, dynamic>>();
   }
 
   Future<void> addPlace(Map<String, dynamic> place, String token) async {
-    final response = await http.post(
+    final response = await api.post(
       Uri.parse("$baseUrl/places"),
       headers: _headers(token),
       body: jsonEncode(place),
@@ -29,7 +29,7 @@ class PlaceService {
   }
 
   Future<void> updatePlace(int id, Map<String, dynamic> place, String token) async {
-    final response = await http.put(
+    final response = await api.put(
       Uri.parse("$baseUrl/places/$id"),
       headers: _headers(token),
       body: jsonEncode(place),
@@ -38,7 +38,7 @@ class PlaceService {
   }
 
   Future<void> deletePlace(int id, String token) async {
-    final response = await http.delete(Uri.parse("$baseUrl/places/$id"), headers: _headers(token));
+    final response = await api.delete(Uri.parse("$baseUrl/places/$id"), headers: _headers(token));
     if (response.statusCode != 200 && response.statusCode != 204) {
       throw Exception("Erreur suppression lieu");
     }

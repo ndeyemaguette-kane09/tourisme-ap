@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/beach.dart';
 import '../widgets/detail_layout.dart';
+import '../widgets/kit.dart';
 
 class BeachDetailsScreen extends StatelessWidget {
   final Beach beach;
@@ -17,12 +18,12 @@ class BeachDetailsScreen extends StatelessWidget {
       id: beach.id,
       name: beach.name,
       imageUrl: beach.imageUrl,
-      tags: const ["Plage", "Balnéaire"],
-      location: [beach.address, beach.city].where((e) => e.isNotEmpty).toSet().join(", "),
+      tags: const ["Plage"],
+      location: placeLabel([beach.address, beach.city]),
       rating: beach.rating,
       description: beach.description,
       infos: [
-        DetailInfo(Icons.location_city_outlined, "Ville", beach.city.isEmpty ? "—" : beach.city),
+        if (beach.city.isNotEmpty) DetailInfo("Ville", beach.city),
       ],
     );
   }

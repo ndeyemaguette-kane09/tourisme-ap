@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface ReviewRepository extends JpaRepository<Review, Long> {
 
@@ -15,4 +16,6 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     double averageRating(@Param("entityId") Long entityId, @Param("entityType") String entityType);
 
     long countByEntityIdAndEntityType(Long entityId, String entityType);
+
+    Optional<Review> findFirstByUserIdAndEntityIdAndEntityType(Long userId, Long entityId, String entityType);
 }

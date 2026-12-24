@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../services/reservation_service.dart';
 import '../widgets/motion.dart';
+import '../widgets/kit.dart';
+import 'reservation_screen.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 
@@ -21,6 +23,7 @@ class MyReservationsScreen extends StatefulWidget {
 class _MyReservationsScreenState extends State<MyReservationsScreen> {
   List reservations = [];
   bool isLoading = true;
+  bool failed = false;
 
   final ReservationService reservationService = ReservationService();
 
@@ -32,10 +35,10 @@ class _MyReservationsScreenState extends State<MyReservationsScreen> {
   };
 
   static const _statusColors = {
-    "EN_ATTENTE": Color(0xFFD4876A),
-    "CONFIRMEE": Color(0xFF5E7D5A),
-    "ANNULEE": Color(0xFF9E9E9E),
-    "TERMINEE": Color(0xFF15171C),
+    "EN_ATTENTE": AppColors.laterite,
+    "CONFIRMEE": AppColors.sage,
+    "ANNULEE": AppColors.muted,
+    "TERMINEE": AppColors.ink,
   };
 
   @override
@@ -51,12 +54,16 @@ class _MyReservationsScreenState extends State<MyReservationsScreen> {
         widget.token,
       );
 
+      if (!mounted) return;
       setState(() {
         reservations = data;
+        failed = false;
         isLoading = false;
       });
-    } catch (e) {
+    } catch (_) {
+      if (!mounted) return;
       setState(() {
+        failed = true;
         isLoading = false;
       });
     }
@@ -103,84 +110,91 @@ class _MyReservationsScreenState extends State<MyReservationsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text("Mes réservations"),
-      ),
+      appBar: AppBar(title: const Text("Mes réservations")),
       body: isLoading
-          ? const SkeletonList(itemHeight: 120)
-          : reservations.isEmpty
-              ? const Center(child: Text("Aucune réservation pour le moment"))
-              : RefreshIndicator(
-                  onRefresh: loadReservations,
-                  child: ListView.builder(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    itemCount: reservations.length,
-                    itemBuilder: (context, index) {
-                      final r = reservations[index];
-                      final status = r['status'] ?? "EN_ATTENTE";
-                      final color = _statusColors[status] ?? AppColors.accent;
-                      final canCancel = status == "EN_ATTENTE" || status == "CONFIRMEE";
+          ? const SkeletonList(itemHeight: 150)
+          : RefreshIndicator(
+              color: AppColors.laterite,
+              onRefresh: loadReservations,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+                children: [
+                  if (failed)
+                    EmptyState(
+                      side: 0,
+                      title: "Chargement impossible",
+                      text: "Vérifie ta connexion puis réessaie.",
+                      action: "Réessayer",
+                      onAction: loadReservations,
+                    )
+                  else if (reservations.isEmpty)
+                    const EmptyState(
+                      side: 0,
+                      title: "Aucun séjour prévu",
+                      text: "Choisis un hôtel et tes dates, ta demande apparaîtra ici.",
+                    ),
+                  for (final r in reservations) _ticket(r),
+                ],
+              ),
+            ),
+    );
+  }
 
-                      return FadeSlideIn(index: index, child: Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: AppColors.field,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: AppColors.line),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      r['hotelName'] ?? "Hôtel #${r['hotelId']}",
-                                      style: AppTheme.display(size: 18, weight: FontWeight.w600),
-                                    ),
-                                  ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: color.withValues(alpha: 0.12),
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
-                                    child: Text(
-                                      _statusLabels[status] ?? status,
-                                      style: TextStyle(color: color, fontWeight: FontWeight.w600),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                "Du ${formatDate(r['checkInDate'])} au ${formatDate(r['checkOutDate'])}"
-                                " · ${r['guests'] ?? 1} pers.",
-                                style: const TextStyle(color: AppColors.muted),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                "Total : ${(r['totalPrice'] ?? 0).round()} FCFA",
-                                style: const TextStyle(fontWeight: FontWeight.w600),
-                              ),
-                              if (canCancel)
-                                Align(
-                                  alignment: Alignment.centerRight,
-                                  child: TextButton(
-                                    onPressed: () => cancel(r),
-                                    child: const Text("Annuler", style: TextStyle(color: AppColors.laterite, fontWeight: FontWeight.w600)),
-                                  ),
-                                ),
-                            ],
+  Widget _ticket(Map r) {
+    final status = r['status'] ?? "EN_ATTENTE";
+    final color = _statusColors[status] ?? AppColors.ink;
+    final canCancel = status == "EN_ATTENTE" || status == "CONFIRMEE";
+    final payment = paymentLabels[r['paymentMethod']];
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(color: AppColors.field, borderRadius: AppTheme.corners),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _statusLabels[status] ?? status,
+                      style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 15),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(r['hotelName'] ?? "Hôtel #${r['hotelId']}", style: AppTheme.display(size: 26)),
+                    const SizedBox(height: 10),
+                    Text(
+                      "Du ${formatDate(r['checkInDate'])} au ${formatDate(r['checkOutDate'])}",
+                      style: const TextStyle(fontSize: 16),
+                    ),
+                    Text(
+                      [plural(r['guests'] ?? 1, "voyageur"), if (payment != null) payment].join(", "),
+                      style: const TextStyle(fontSize: 15, color: AppColors.muted),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(child: Text(money(r['totalPrice']), style: AppTheme.display(size: 22))),
+                        if (canCancel)
+                          TextButton(
+                            style: TextButton.styleFrom(foregroundColor: AppColors.laterite),
+                            onPressed: () => cancel(r),
+                            child: const Text("Annuler"),
                           ),
-                        ),
-                      ));
-                    },
-                  ),
+                      ],
+                    ),
+                  ],
                 ),
+              ),
+            ),
+            Container(width: 8, color: color),
+          ],
+        ),
+      ),
     );
   }
 }

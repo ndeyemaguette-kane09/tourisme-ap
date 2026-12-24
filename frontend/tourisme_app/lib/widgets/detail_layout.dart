@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../services/api_service.dart';
 import '../services/favorite_service.dart';
 import '../services/session.dart';
 import 'motion.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import 'kit.dart';
 import 'net_image.dart';
 
 class DetailInfo {
-  final IconData icon;
   final String label;
   final String value;
 
-  const DetailInfo(this.icon, this.label, this.value);
+  const DetailInfo(this.label, this.value);
 }
 
 class DetailSection {
@@ -34,7 +35,7 @@ class DetailLayout extends StatefulWidget {
   final List<DetailInfo> infos;
   final List<DetailSection> sections;
   final String? actionLabel;
-  final IconData actionIcon;
+  final String? actionNote;
   final VoidCallback? onAction;
 
   const DetailLayout({
@@ -50,7 +51,7 @@ class DetailLayout extends StatefulWidget {
     this.infos = const [],
     this.sections = const [],
     this.actionLabel,
-    this.actionIcon = Icons.add_rounded,
+    this.actionNote,
     this.onAction,
   });
 
@@ -117,16 +118,18 @@ class _DetailLayoutState extends State<DetailLayout> {
   }
 
   void _openReviewSheet() {
+    if (!Session.isLoggedIn) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Connecte-toi pour donner ton avis")),
+      );
+      return;
+    }
     double rating = 5;
     final commentController = TextEditingController();
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.background,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
       builder: (context) => StatefulBuilder(
         builder: (context, setSheetState) => Padding(
           padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(context).viewInsets.bottom + 20),
@@ -134,7 +137,7 @@ class _DetailLayoutState extends State<DetailLayout> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text("Ton avis sur ${widget.name}", style: AppTheme.display(size: 20, weight: FontWeight.w700)),
+              Text("Ton avis sur ${widget.name}", style: AppTheme.display(size: 26)),
               const SizedBox(height: 12),
               Row(
                 children: List.generate(5, (i) {
@@ -162,7 +165,6 @@ class _DetailLayoutState extends State<DetailLayout> {
                   onPressed: () async {
                     try {
                       await ApiService.addReview({
-                        "username": Session.userName ?? "Visiteur",
                         "rating": rating,
                         "comment": commentController.text,
                         "entityId": widget.id,
@@ -187,276 +189,207 @@ class _DetailLayoutState extends State<DetailLayout> {
     );
   }
 
-  Widget _roundButton(IconData icon, String label, VoidCallback onTap, {Color color = AppColors.ink}) {
-    return Semantics(
-      button: true,
-      label: label,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          width: 44,
-          height: 44,
-          decoration: const BoxDecoration(color: AppColors.background, shape: BoxShape.circle),
-          child: Icon(icon, color: color, size: 22),
+  @override
+  Widget build(BuildContext context) {
+    final description = widget.description ?? "";
+    final photo = (MediaQuery.sizeOf(context).height * 0.46).clamp(300.0, 500.0);
+
+    return Scaffold(
+      bottomNavigationBar: widget.actionLabel == null ? null : _actionBar(),
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 40),
+          children: [
+            Stack(
+              children: [
+                NetImage(
+                  heroTag: "img-${widget.type}-${widget.id}",
+                  url: widget.imageUrl,
+                  seed: widget.name,
+                  height: photo,
+                  width: double.infinity,
+                ),
+                Positioned(
+                  left: 16,
+                  right: 16,
+                  top: MediaQuery.paddingOf(context).top + 12,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      SquareButton(
+                        icon: Icons.arrow_back_rounded,
+                        label: "Retour",
+                        onTap: () => Navigator.pop(context),
+                      ),
+                      PopOnChange(
+                        active: _favorite,
+                        child: SquareButton(
+                          icon: _favorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                          label: _favorite ? "Retirer des favoris" : "Ajouter aux favoris",
+                          iconColor: _favorite ? AppColors.laterite : AppColors.ink,
+                          onTap: _toggleFavorite,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const Frieze(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(widget.name, style: AppTheme.display(size: 42)),
+                  const SizedBox(height: 10),
+                  Text(widget.location, style: const TextStyle(color: AppColors.muted, fontSize: 16)),
+                  const SizedBox(height: 20),
+                  _facts(),
+                  if (description.isNotEmpty) ...[
+                    const SizedBox(height: 22),
+                    Text(
+                      description,
+                      maxLines: _expanded ? null : 6,
+                      overflow: _expanded ? null : TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 17, height: 1.5),
+                    ),
+                    if (description.length > 260)
+                      TextButton(
+                        style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                        onPressed: () => setState(() => _expanded = !_expanded),
+                        child: Text(_expanded ? "Réduire" : "Lire la suite"),
+                      ),
+                  ],
+                  for (final section in widget.sections.where((s) => s.text.trim().isNotEmpty)) ...[
+                    const SizedBox(height: 30),
+                    Text(section.title, style: AppTheme.display(size: 28)),
+                    const SizedBox(height: 10),
+                    Text(section.text.trim(), style: const TextStyle(fontSize: 16, height: 1.5)),
+                  ],
+                  if ((widget.imageUrl ?? "").contains("wikimedia"))
+                    const Padding(
+                      padding: EdgeInsets.only(top: 14),
+                      child: Text(
+                        "Photo : Wikimedia Commons, licence libre",
+                        style: TextStyle(fontSize: 13, color: AppColors.muted),
+                      ),
+                    ),
+                  const SizedBox(height: 34),
+                  _reviewsHeader(),
+                  const SizedBox(height: 6),
+                  if (_loadingReviews)
+                    const Skeleton(height: 72, radius: AppTheme.radius)
+                  else if (reviews.isEmpty)
+                    const Text(
+                      "Personne n'a encore raconté sa visite.",
+                      style: TextStyle(color: AppColors.muted, fontSize: 16),
+                    )
+                  else
+                    for (final review in reviews) _reviewTile(review),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final description = widget.description ?? "";
-    final long = description.length > 180;
-
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: Stack(
-        children: [
-          CustomScrollView(
-            slivers: [
-              SliverToBoxAdapter(
-                child: Stack(
-                  children: [
-                    NetImage(
-                      heroTag: "img-${widget.type}-${widget.id}",
-                      url: widget.imageUrl,
-                      seed: widget.name,
-                      height: 320,
-                      width: double.infinity,
-                    ),
-                    SafeArea(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            _roundButton(Icons.arrow_back_rounded, "Retour", () => Navigator.pop(context)),
-                            PopOnChange(
-                              active: _favorite,
-                              child: _roundButton(
-                                _favorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                                _favorite ? "Retirer des favoris" : "Ajouter aux favoris",
-                                _toggleFavorite,
-                                color: _favorite ? AppColors.laterite : AppColors.ink,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
+  Widget _facts() {
+    final rows = [
+      if (widget.tags.isNotEmpty) DetailInfo("Type", widget.tags.last),
+      ...widget.infos,
+    ];
+    return Column(
+      children: [
+        for (final info in rows) ...[
+          const Divider(),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 13),
+            child: Row(
+              children: [
+                SizedBox(width: 110, child: Text(info.label, style: const TextStyle(color: AppColors.muted, fontSize: 16))),
+                Expanded(
+                  child: Text(info.value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                 ),
-              ),
-              SliverToBoxAdapter(
-                child: Transform.translate(
-                  offset: const Offset(0, -28),
-                  child: Container(
-                    decoration: const BoxDecoration(
-                      color: AppColors.background,
-                      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-                    ),
-                    padding: const EdgeInsets.fromLTRB(20, 22, 20, 120),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (widget.tags.isNotEmpty)
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: [
-                              for (var i = 0; i < widget.tags.length; i++)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                                  decoration: BoxDecoration(
-                                    color: i == 0 ? AppColors.chip : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(14),
-                                    border: i == 0 ? null : Border.all(color: AppColors.line),
-                                  ),
-                                  child: Text(
-                                    widget.tags[i],
-                                    style: TextStyle(fontSize: 12, fontWeight: i == 0 ? FontWeight.w700 : FontWeight.w500),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        const SizedBox(height: 12),
-                        Text(widget.name, style: AppTheme.display(size: 32)),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            const Icon(Icons.place_outlined, size: 16, color: AppColors.muted),
-                            const SizedBox(width: 4),
-                            Expanded(
-                              child: Text(
-                                widget.location,
-                                style: const TextStyle(color: AppColors.muted),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            const Icon(Icons.star_rounded, size: 18, color: AppColors.laterite),
-                            const SizedBox(width: 2),
-                            Text(
-                              "${_average.toStringAsFixed(1).replaceAll('.', ',')} (${reviews.length})",
-                              style: const TextStyle(fontWeight: FontWeight.w700),
-                            ),
-                          ],
-                        ),
-                        if (widget.infos.isNotEmpty) ...[
-                          const SizedBox(height: 18),
-                          Row(
-                            children: [
-                              for (var i = 0; i < widget.infos.length; i++) ...[
-                                if (i > 0) const SizedBox(width: 10),
-                                Expanded(child: _infoTile(widget.infos[i])),
-                              ],
-                            ],
-                          ),
-                        ],
-                        if (description.isNotEmpty) ...[
-                          const SizedBox(height: 18),
-                          Text(
-                            description,
-                            maxLines: _expanded ? null : 4,
-                            overflow: _expanded ? null : TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 15, height: 1.55),
-                          ),
-                          if (long)
-                            TextButton(
-                              style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                              onPressed: () => setState(() => _expanded = !_expanded),
-                              child: Text(
-                                _expanded ? "Réduire" : "Lire la suite",
-                                style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w700),
-                              ),
-                            ),
-                        ],
-                        for (final section in widget.sections.where((s) => s.text.trim().isNotEmpty)) ...[
-                          const SizedBox(height: 22),
-                          Text(section.title, style: AppTheme.display(size: 24)),
-                          const SizedBox(height: 8),
-                          Text(section.text.trim(), style: const TextStyle(fontSize: 15, height: 1.55)),
-                        ],
-                        if ((widget.imageUrl ?? "").contains("wikimedia"))
-                          const Padding(
-                            padding: EdgeInsets.only(top: 6),
-                            child: Text(
-                              "Photo : Wikimedia Commons, licence libre",
-                              style: TextStyle(fontSize: 11, color: AppColors.muted),
-                            ),
-                          ),
-                        const SizedBox(height: 24),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text("Avis des voyageurs", style: AppTheme.display(size: 20, weight: FontWeight.w700)),
-                            ),
-                            TextButton.icon(
-                              onPressed: _openReviewSheet,
-                              icon: const Icon(Icons.edit_outlined, size: 18, color: AppColors.ink),
-                              label: const Text("Donner un avis", style: TextStyle(color: AppColors.ink, fontWeight: FontWeight.w700)),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        if (_loadingReviews)
-                          const Center(child: CircularProgressIndicator(color: AppColors.laterite))
-                        else if (reviews.isEmpty)
-                          const Text("Pas encore d'avis. Sois le premier à partager ton expérience.",
-                              style: TextStyle(color: AppColors.muted))
-                        else
-                          ...reviews.map(_reviewTile),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (widget.actionLabel != null)
-            Positioned(
-              left: 20,
-              right: 20,
-              bottom: 24,
-              child: SafeArea(
-                top: false,
-                child: ElevatedButton.icon(
-                  onPressed: widget.onAction,
-                  icon: Icon(widget.actionIcon),
-                  label: Text(widget.actionLabel!),
-                ),
-              ),
+              ],
             ),
+          ),
         ],
-      ),
+        const Divider(),
+      ],
     );
   }
 
-  Widget _infoTile(DetailInfo info) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.field,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.line),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(info.icon, size: 20, color: AppColors.laterite),
-          const SizedBox(height: 6),
-          Text(info.label, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
-          Text(
-            info.value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+  Widget _reviewsHeader() {
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text("Avis", style: AppTheme.display(size: 28)),
+              if (reviews.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  "${decimal(_average)} sur 5, ${reviews.length} avis",
+                  style: const TextStyle(color: AppColors.muted, fontSize: 15),
+                ),
+              ],
+            ],
           ),
-        ],
+        ),
+        TextButton(onPressed: _openReviewSheet, child: const Text("Donner mon avis")),
+      ],
+    );
+  }
+
+  Widget _actionBar() {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: AppColors.field,
+        border: Border(top: BorderSide(color: AppColors.line)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+          child: Row(
+            children: [
+              if (widget.actionNote != null)
+                Expanded(child: Text(widget.actionNote!, style: AppTheme.display(size: 22))),
+              Expanded(
+                child: ElevatedButton(onPressed: widget.onAction, child: Text(widget.actionLabel!)),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 
   Widget _reviewTile(dynamic r) {
     final name = (r["username"] ?? "Visiteur").toString().trim();
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.field,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.line),
-      ),
-      child: Row(
+    final comment = (r["comment"] ?? "").toString();
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CircleAvatar(
-            radius: 18,
-            backgroundColor: AppColors.chip,
-            child: Text(
-              name.isEmpty ? "?" : name[0].toUpperCase(),
-              style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
-            ),
+          Row(
+            children: [
+              Expanded(child: Text(name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
+              RatingText(((r["rating"] ?? 0) as num).toDouble()),
+            ],
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(child: Text(name, style: const TextStyle(fontWeight: FontWeight.w700))),
-                    const Icon(Icons.star_rounded, size: 16, color: AppColors.laterite),
-                    Text(" ${r["rating"]}"),
-                  ],
-                ),
-                if ((r["comment"] ?? "").toString().isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(r["comment"].toString()),
-                ],
-              ],
-            ),
-          ),
+          if (comment.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(comment, style: const TextStyle(fontSize: 16, height: 1.4)),
+          ],
+          const SizedBox(height: 16),
+          const Divider(),
         ],
       ),
     );

@@ -1,7 +1,7 @@
 import 'dart:convert';
-import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../config/api_config.dart';
+import 'api_client.dart';
 import 'session.dart';
 
 class FavoriteService {
@@ -20,6 +20,10 @@ class FavoriteService {
 
   static bool _same(Map a, Map b) => a["id"] == b["id"] && a["type"] == b["type"];
 
+  static Future<bool> contains(String type, int id) async {
+    return (await _readLocal()).any((f) => f["id"] == id && f["type"] == type);
+  }
+
   static Future<void> addFavorite(Map<String, dynamic> item) async {
     final favorites = await _readLocal();
     if (favorites.any((f) => _same(f, item))) return;
@@ -37,11 +41,10 @@ class FavoriteService {
 
     if (!Session.isLoggedIn) return;
     try {
-      await http.post(
+      await api.post(
         Uri.parse("${ApiConfig.baseUrl}/recommendations/favorites"),
         headers: Session.headers,
         body: jsonEncode({
-          "userId": Session.userId,
           "itemId": item["id"],
           "itemType": item["type"],
           "title": item["title"],
@@ -57,7 +60,7 @@ class FavoriteService {
     if (!Session.isLoggedIn) return local;
 
     try {
-      final response = await http.get(
+      final response = await api.get(
         Uri.parse("${ApiConfig.baseUrl}/recommendations/favorites/user/${Session.userId}"),
         headers: Session.headers,
       );
@@ -91,9 +94,9 @@ class FavoriteService {
 
     if (!Session.isLoggedIn) return;
     try {
-      await http.delete(
+      await api.delete(
         Uri.parse("${ApiConfig.baseUrl}/recommendations/favorites"
-            "?userId=${Session.userId}&itemId=${item["id"]}&itemType=${item["type"]}"),
+            "?itemId=${item["id"]}&itemType=${item["type"]}"),
         headers: Session.headers,
       );
     } catch (_) {}

@@ -1,10 +1,10 @@
 import 'dart:convert';
-import 'package:http/http.dart' as http;
 import '../config/api_config.dart';
+import 'api_client.dart';
 
 class EventService {
   static Future<List<Map<String, dynamic>>> getUpcoming() async {
-    final response = await http.get(Uri.parse("${ApiConfig.baseUrl}/events"));
+    final response = await api.get(Uri.parse("${ApiConfig.baseUrl}/events"));
     if (response.statusCode != 200) throw Exception("Erreur chargement calendrier");
     final List data = jsonDecode(utf8.decode(response.bodyBytes));
     return data.cast<Map<String, dynamic>>();
@@ -14,6 +14,8 @@ class EventService {
     "janvier", "février", "mars", "avril", "mai", "juin",
     "juillet", "août", "septembre", "octobre", "novembre", "décembre",
   ];
+
+  static String month(DateTime d) => _months[d.month - 1];
 
   static DateTime start(Map<String, dynamic> e) => DateTime.parse(e["startDate"]);
   static DateTime end(Map<String, dynamic> e) => DateTime.parse(e["endDate"] ?? e["startDate"]);
@@ -43,7 +45,7 @@ class EventService {
       };
 
   static Future<List<Map<String, dynamic>>> getAll(String token) async {
-    final response = await http.get(Uri.parse("${ApiConfig.baseUrl}/events?upcoming=false"), headers: _headers(token));
+    final response = await api.get(Uri.parse("${ApiConfig.baseUrl}/events?upcoming=false"), headers: _headers(token));
     if (response.statusCode != 200) throw Exception("Erreur chargement calendrier");
     final List data = jsonDecode(utf8.decode(response.bodyBytes));
     return data.cast<Map<String, dynamic>>();
@@ -53,15 +55,15 @@ class EventService {
     final uri = Uri.parse("${ApiConfig.baseUrl}/events${id == null ? "" : "/$id"}");
     final body = jsonEncode(event);
     final response = id == null
-        ? await http.post(uri, headers: _headers(token), body: body)
-        : await http.put(uri, headers: _headers(token), body: body);
+        ? await api.post(uri, headers: _headers(token), body: body)
+        : await api.put(uri, headers: _headers(token), body: body);
     if (response.statusCode != 200 && response.statusCode != 201) {
       throw Exception("Erreur enregistrement événement");
     }
   }
 
   static Future<void> delete(String token, int id) async {
-    final response = await http.delete(Uri.parse("${ApiConfig.baseUrl}/events/$id"), headers: _headers(token));
+    final response = await api.delete(Uri.parse("${ApiConfig.baseUrl}/events/$id"), headers: _headers(token));
     if (response.statusCode != 200 && response.statusCode != 204) {
       throw Exception("Erreur suppression événement");
     }

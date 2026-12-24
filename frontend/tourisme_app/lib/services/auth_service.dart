@@ -1,72 +1,40 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../config/api_config.dart';
+import 'api_client.dart';
 import 'session.dart';
 
 class AuthService {
-  final String baseUrl = ApiConfig.baseUrl;
+  static const _offline = "Serveur injoignable, vérifie ta connexion";
 
-  String? token;
-  int? userId;
-  String? userName;
-  String? role;
-
-  Future<String?> login(String email, String password) async {
-    final http.Response response;
-    try {
-      response = await http.post(
-      Uri.parse("$baseUrl/auth/login"),
-      headers: {"Content-Type": "application/json"},
-      body: jsonEncode({
-        "email": email,
-        "password": password,
-      }),
-    ).timeout(const Duration(seconds: 15));
-    } catch (e) {
-      print("LOGIN ERROR: $e");
-      return null;
-    }
-
-    print("LOGIN STATUS: ${response.statusCode}");
-    print("LOGIN BODY: ${response.body}");
-
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-
-      token = data['token'];
-      userId = data['userId'];
-      userName = data['name'];
-      role = data['role'];
-
-      Session.userId = userId;
-      Session.token = token;
-      Session.userName = userName;
-
-      return token;
-    } else {
-      return null;
-    }
+  Future<String?> login(String email, String password) {
+    return _post("login", {"email": email.trim(), "password": password}, (response) async {
+      await Session.open(jsonDecode(utf8.decode(response.bodyBytes)));
+    });
   }
-  
-  Future<bool> register(String name, String email, String password) async {
-    final http.Response response;
+
+  Future<String?> register(String name, String email, String password) {
+    return _post("register", {"name": name.trim(), "email": email.trim(), "password": password}, (_) async {});
+  }
+
+  Future<String?> _post(
+    String path,
+    Map<String, String> body,
+    Future<void> Function(http.Response response) onSuccess,
+  ) async {
     try {
-      response = await http.post(
-      Uri.parse("$baseUrl/auth/register"),
-      headers: {"Content-Type": "application/json"},
-      body: jsonEncode({
-        "name": name,
-        "email": email,
-        "password": password,
-      }),
-    ).timeout(const Duration(seconds: 15));
-    } catch (e) {
-      print("REGISTER ERROR: $e");
-      return false;
+      final response = await api.post(
+        Uri.parse("${ApiConfig.baseUrl}/auth/$path"),
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode(body),
+      );
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        await onSuccess(response);
+        return null;
+      }
+      return errorMessage(response, "Une erreur est survenue, réessaie");
+    } catch (_) {
+      return _offline;
     }
-print("REGISTER STATUS: ${response.statusCode}");
-print("REGISTER BODY: ${response.body}");
-    return response.statusCode == 200 || response.statusCode == 201;
-    
   }
 }

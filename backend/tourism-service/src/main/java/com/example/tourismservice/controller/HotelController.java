@@ -78,20 +78,11 @@ if (categoryObj instanceof Map<?, ?> categoryMap) {
             try {
                 City city = cityService.findByName(cityName);
                 hotel.setCity(city);
-            } catch (Exception e) {
-                System.out.println("City not found: " + cityName);
+            } catch (Exception ignored) {
             }
         }
 
        
-        System.out.println("NAME = " + hotel.getName());
-        System.out.println("ADDRESS = " + hotel.getAddress());
-        System.out.println("DESCRIPTION = " + hotel.getDescription());
-        System.out.println("PRICE = " + hotel.getPrice());
-        System.out.println("RATING = " + hotel.getRating());
-        System.out.println("IMAGE = " + hotel.getImageUrl());
-        System.out.println("CITY NAME = " + hotel.getCityName());
-        System.out.println("CATEGORY = " + hotel.getCategory());
 
 
     Double lat = Values.toDouble(data.get("latitude"));
@@ -104,7 +95,6 @@ if (categoryObj instanceof Map<?, ?> categoryMap) {
         Hotel savedHotel = hotelService.saveHotel(hotel);
 
         
-        System.out.println(savedHotel);
 
         return savedHotel;
     }
@@ -166,8 +156,7 @@ public Hotel updateHotel(@PathVariable Long id, @RequestBody Map<String, Object>
             // update relation safely
             City city = cityService.findByName(cityName);
             existing.setCity(city);
-        } catch (Exception e) {
-            System.out.println("City not found: " + cityName);
+        } catch (Exception ignored) {
         }
     }
     Double lat = Values.toDouble(data.get("latitude"));

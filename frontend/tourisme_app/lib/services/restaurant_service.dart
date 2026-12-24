@@ -1,15 +1,15 @@
 import 'dart:convert';
-import 'package:http/http.dart' as http;
 
 import '../models/restaurant.dart';
 import '../config/api_config.dart';
+import 'api_client.dart';
 
 class RestaurantService {
   final String baseUrl = ApiConfig.baseUrl;
 
   //  GET RESTAURANTS
   Future<List<Restaurant>> getRestaurants(String token) async {
-    final response = await http.get(
+    final response = await api.get(
       Uri.parse("$baseUrl/restaurants"),
       headers: {
         "Authorization": "Bearer $token",
@@ -27,7 +27,7 @@ class RestaurantService {
 
   //  DELETE
   Future<void> deleteRestaurant(int id, String token) async {
-    final response = await http.delete(
+    final response = await api.delete(
       Uri.parse("$baseUrl/restaurants/$id"),
       headers: {
         "Authorization": "Bearer $token",
@@ -42,7 +42,7 @@ class RestaurantService {
 
   // UPDATE
   Future<void> updateRestaurant(int id, Map<String, dynamic> restaurant, String token) async {
-    final response = await http.put(
+    final response = await api.put(
       Uri.parse("$baseUrl/restaurants/$id"),
       headers: {
         "Authorization": "Bearer $token",
@@ -50,9 +50,6 @@ class RestaurantService {
       },
       body: jsonEncode(restaurant),
     );
-
-    print("UPDATE RESTAURANT STATUS: ${response.statusCode}");
-    print("UPDATE RESTAURANT BODY: ${response.body}");
 
     if (response.statusCode != 200 && response.statusCode != 204) {
       throw Exception("Erreur mise à jour restaurant");

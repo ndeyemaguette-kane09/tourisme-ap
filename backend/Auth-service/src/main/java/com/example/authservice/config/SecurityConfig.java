@@ -9,6 +9,8 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import com.example.authservice.security.JwtFilter;
 
@@ -24,11 +26,12 @@ public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Excepti
 
     http
         .csrf(csrf -> csrf.disable())
+        .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
         .authorizeHttpRequests(auth -> auth
 
             //  routes publiques
-            .requestMatchers("/auth/login", "/auth/register").permitAll()
-            .requestMatchers("/actuator/**").permitAll()
+            .requestMatchers("/auth/login", "/auth/register", "/auth/refresh").permitAll()
+            .requestMatchers("/actuator/**", "/error").permitAll()
 
             //  admin uniquement
             .requestMatchers("/admin/**").hasAnyAuthority("ADMIN")

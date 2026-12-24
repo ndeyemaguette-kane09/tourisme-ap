@@ -26,7 +26,7 @@ INSERT IGNORE INTO place (id, name, description, city, region, address, image_ur
 (100, 'Île de Gorée',
  'Petite île au large de Dakar, inscrite au patrimoine mondial de l''UNESCO depuis 1978. Ruelles colorées, maisons à balcons, le Castel et une vue unique sur la baie. Lieu de mémoire de la traite atlantique.',
  'Dakar', 'Dakar', 'Chaloupe depuis la gare maritime du port de Dakar',
- 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Ile-de-goree.jpg/640px-Ile-de-goree.jpg',
+ 'https://commons.wikimedia.org/wiki/Special:FilePath/Ile-de-goree.jpg?width=1200',
  0, 0, 14.6672, -17.3990, 4, NULL, 6),
 (101, 'Maison des Esclaves',
  'Bâtiment emblématique de Gorée et sa « porte du voyage sans retour ». Le musée retrace l''histoire de la traite négrière.',
@@ -175,7 +175,8 @@ UPDATE place SET sub_type = 'Cascade' WHERE id IN (124) AND sub_type IS NULL;
 
 UPDATE place SET image_url = 'https://commons.wikimedia.org/wiki/Special:FilePath/Monument_renaissance.jpg?width=1200' WHERE id = 102 AND image_url IS NULL;
 UPDATE place SET image_url = 'https://commons.wikimedia.org/wiki/Special:FilePath/Lac_Rose_in_Senegal.jpg?width=1200' WHERE id = 105 AND image_url IS NULL;
-UPDATE place SET image_url = 'https://commons.wikimedia.org/wiki/Special:FilePath/Touba_moschee.jpg?width=1200' WHERE id = 110 AND image_url IS NULL;
+UPDATE place SET image_url = 'https://commons.wikimedia.org/wiki/Special:FilePath/Grande_mosqu%C3%A9e_de_Touba.jpg?width=1200' WHERE id = 110 AND (image_url IS NULL OR image_url LIKE '%Touba_moschee%');
+UPDATE place SET image_url = 'https://commons.wikimedia.org/wiki/Special:FilePath/Ile-de-goree.jpg?width=1200' WHERE id = 100 AND image_url LIKE '%640px-Ile-de-goree%';
 UPDATE place SET image_url = 'https://commons.wikimedia.org/wiki/Special:FilePath/Island_of_Saint-Louis-113799.jpg?width=1200' WHERE id = 114 AND image_url IS NULL;
 UPDATE place SET image_url = 'https://commons.wikimedia.org/wiki/Special:FilePath/Saintlouis_pont_Faidherbe.jpg?width=1200' WHERE id = 115 AND image_url IS NULL;
 

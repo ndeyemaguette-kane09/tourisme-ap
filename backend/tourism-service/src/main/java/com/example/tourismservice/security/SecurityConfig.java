@@ -3,9 +3,11 @@ package com.example.tourismservice.security;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
@@ -26,11 +28,11 @@ public class SecurityConfig {
 
     .formLogin(form -> form.disable())
 
+    .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+
     .authorizeHttpRequests(auth -> auth
 
-                // Auth publique
-                .requestMatchers("/auth/**").permitAll()
-                .requestMatchers("/actuator/**").permitAll()
+                .requestMatchers("/actuator/**", "/error").permitAll()
 
                 // Lecture publique pour tout le monde
                 .requestMatchers(HttpMethod.GET,
@@ -51,8 +53,7 @@ public class SecurityConfig {
 
                 
 
-                // Avis : tout le monde peut poster un review
-                .requestMatchers(HttpMethod.POST, "/reviews/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/reviews/**").authenticated()
 
                 // Création/modification/suppression : ADMIN uniquement
                 .requestMatchers(HttpMethod.POST,

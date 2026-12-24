@@ -2,6 +2,7 @@ package com.example.reservationservice.service;
 
 import com.example.reservationservice.client.HotelClient;
 import com.example.reservationservice.client.UserClient;
+import com.example.reservationservice.entity.PaymentMethod;
 import com.example.reservationservice.entity.Reservation;
 import com.example.reservationservice.entity.ReservationStatus;
 import com.example.reservationservice.repository.ReservationRepository;
@@ -47,6 +48,9 @@ public class ReservationService {
         if (reservation.getGuests() < 1) {
             reservation.setGuests(1);
         }
+        if (reservation.getPaymentMethod() == null) {
+            reservation.setPaymentMethod(PaymentMethod.SUR_PLACE);
+        }
 
         // Vérifier si l'utilisateur existe
         try {
@@ -80,7 +84,7 @@ public class ReservationService {
         Reservation saved = reservationRepository.save(reservation);
 
         // Envoyer notification
-        notify(saved, "Votre demande de réservation à " + saved.getHotelName() + " a bien été enregistrée");
+        notify(saved, "Ta demande de réservation à " + saved.getHotelName() + " a bien été enregistrée");
 
         return saved;
     }
@@ -105,7 +109,7 @@ public class ReservationService {
         }
         reservation.setStatus(ReservationStatus.CONFIRMEE);
         Reservation saved = reservationRepository.save(reservation);
-        notify(saved, "Votre réservation à " + saved.getHotelName() + " est confirmée");
+        notify(saved, "Ta réservation à " + saved.getHotelName() + " est confirmée");
         return saved;
     }
 
@@ -117,7 +121,7 @@ public class ReservationService {
         }
         reservation.setStatus(ReservationStatus.ANNULEE);
         Reservation saved = reservationRepository.save(reservation);
-        notify(saved, "Votre réservation à " + saved.getHotelName() + " a été annulée");
+        notify(saved, "Ta réservation à " + saved.getHotelName() + " a été annulée");
         return saved;
     }
 

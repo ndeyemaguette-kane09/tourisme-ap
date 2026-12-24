@@ -11,7 +11,6 @@ import org.springframework.http.ResponseEntity;
 
 @RestController
 @RequestMapping("/users")
-@CrossOrigin("*")
 public class UserController {
 
     @Autowired

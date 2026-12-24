@@ -24,6 +24,16 @@ public class RecommendationService {
     static final double S_TYPE = 0.10;
     static final double S_RATING = 0.25;
 
+    private static final Map<String, String> CATEGORY_LABELS = Map.of(
+            "HISTORIQUE", "les lieux historiques",
+            "CULTUREL", "les lieux culturels",
+            "RELIGIEUX", "les lieux religieux",
+            "NATURE", "la nature",
+            "BALNEAIRE", "le bord de mer",
+            "AVENTURE", "l'aventure",
+            "GASTRONOMIQUE", "la bonne table",
+            "MODERNE", "les adresses modernes");
+
     private final HotelLikeRepository hotelLikeRepository;
     private final FavoriteRepository favoriteRepository;
     private final CatalogGateway catalogGateway;
@@ -103,7 +113,7 @@ public class RecommendationService {
         if (profile.isEmpty()) {
             catalog.stream()
                     .sorted(Comparator.comparingDouble(this::rating).reversed())
-                    .forEach(item -> result.add(withScore(item, rating(item) / 5, "Parmi les lieux les mieux notés")));
+                    .forEach(item -> result.add(withScore(item, rating(item) / 5, discoverReason(item))));
             return diversify(result, limit);
         }
 
@@ -128,11 +138,11 @@ public class RecommendationService {
 
             String reason;
             if (S_CATEGORY * cat >= S_CITY * cityScore && cat > 0) {
-                reason = "Parce que vous aimez les lieux " + category.toLowerCase();
+                reason = "Parce que tu aimes " + CATEGORY_LABELS.getOrDefault(category, "ce type de lieu");
             } else if (cityScore > 0) {
-                reason = "Vous vous intéressez à " + city;
+                reason = "Tu t'intéresses à " + city;
             } else {
-                reason = "Très bien noté par les voyageurs";
+                reason = discoverReason(item);
             }
             result.add(withScore(item, score, reason));
         }
@@ -143,6 +153,10 @@ public class RecommendationService {
 
     private List<Map<String, Object>> userReservations(Long userId) {
         return catalogGateway.reservations(userId);
+    }
+
+    private String discoverReason(Map<String, Object> item) {
+        return rating(item) >= 4 ? "Bien noté par les voyageurs" : "À découvrir";
     }
 
     private List<Map<String, Object>> diversify(List<Map<String, Object>> sorted, int limit) {

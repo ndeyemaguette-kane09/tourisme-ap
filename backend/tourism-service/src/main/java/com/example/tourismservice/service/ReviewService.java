@@ -14,6 +14,7 @@ import com.example.tourismservice.repository.HotelRepository;
 import com.example.tourismservice.repository.PlaceRepository;
 import com.example.tourismservice.repository.RestaurantRepository;
 import com.example.tourismservice.repository.ReviewRepository;
+import com.example.tourismservice.security.CurrentUser;
 
 @Service
 public class ReviewService {
@@ -37,7 +38,7 @@ public class ReviewService {
     }
 
     @Transactional
-    public Review addReview(Review review) {
+    public Review addReview(Review review, CurrentUser user) {
         if (review.getEntityId() == null || review.getEntityType() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Lieu de l'avis manquant");
         }
@@ -45,9 +46,17 @@ public class ReviewService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La note doit être entre 1 et 5");
         }
 
-        review.setEntityType(review.getEntityType().toLowerCase());
-        review.setCreatedAt(LocalDateTime.now());
-        Review saved = repository.save(review);
+        String type = review.getEntityType().toLowerCase();
+        Review own = repository.findFirstByUserIdAndEntityIdAndEntityType(user.id(), review.getEntityId(), type)
+                .orElseGet(Review::new);
+        own.setUserId(user.id());
+        own.setUsername(user.name());
+        own.setEntityId(review.getEntityId());
+        own.setEntityType(type);
+        own.setRating(review.getRating());
+        own.setComment(review.getComment());
+        own.setCreatedAt(LocalDateTime.now());
+        Review saved = repository.save(own);
 
         refreshRating(saved.getEntityId(), saved.getEntityType());
         return saved;
